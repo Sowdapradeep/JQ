@@ -11,6 +11,13 @@ export const SETTING_DEFAULTS = {
   validated_min_written: 3,
   trending_weight_contribution: 1,
   trending_weight_room_opened: 2,
+  trending_weight_solution: 2,
+  /** A Solution's author becomes a Starred Survivor with this many stars from people who face the Problem… */
+  starred_min_faced: 3,
+  /** …and this many from everyone else. */
+  starred_min_normal: 15,
+  /** Related Problems and duplicate warnings show matches at or above this similarity, in percent. */
+  related_min_score: 18,
 } as const;
 
 /** Trending weights are open-ended: any `trending_weight_<kind>` is allowed, so new activity kinds need no code change here. */
@@ -26,8 +33,10 @@ const isWeightKey = (key: string) => key.startsWith(TRENDING_WEIGHT_PREFIX) && K
 const isSettingKey = (key: string): key is SettingKey => Object.hasOwn(SETTING_DEFAULTS, key) || isWeightKey(key);
 /** Thresholds need at least 1; a weight may be 0 to switch a kind of activity off. */
 const minFor = (key: string) => (isWeightKey(key) ? 0 : 1);
+/** Percent settings can't go above 100. */
+const maxFor = (key: string) => (key === "related_min_score" ? 100 : Number.MAX_SAFE_INTEGER);
 const isValidValue = (key: string, value: unknown): value is number =>
-  Number.isInteger(value) && (value as number) >= minFor(key);
+  Number.isInteger(value) && (value as number) >= minFor(key) && (value as number) <= maxFor(key);
 
 /** Current settings: stored values over code defaults. A broken stored value falls back to the default. */
 export async function getSettings(db: Db): Promise<Settings> {
@@ -53,7 +62,8 @@ export type UpdateSettingResult = { ok: true } | { ok: false; error: string };
 /** Changes one setting. Admin-only access is checked by the caller (ticket 27). */
 export async function updateSetting(db: Db, key: string, value: unknown): Promise<UpdateSettingResult> {
   if (!isSettingKey(key)) return { ok: false, error: "Unknown setting." };
-  if (!isValidValue(key, value)) return { ok: false, error: `Use a whole number of at least ${minFor(key)}.` };
+  if (!isValidValue(key, value))
+    return { ok: false, error: maxFor(key) < Number.MAX_SAFE_INTEGER ? `Use a whole number from ${minFor(key)} to ${maxFor(key)}.` : `Use a whole number of at least ${minFor(key)}.` };
   await db
     .insert(schema.settings)
     .values({ key, value })

@@ -4,12 +4,16 @@
 
 **Blocked by:** 02, 03
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Follow/unfollow users and tags
-- [ ] Profile shows following and followers
-- [ ] For-you tab ranks Problems using skills, interests, followed users and tags
-- [ ] Users with no follows still get a sensible For-you feed from skills and interests
-- [ ] Domain tests cover: follow/unfollow, For-you includes followed authors and tags first
+- [x] Follow/unfollow users and tags
+- [x] Profile shows following and followers
+- [x] For-you tab ranks Problems using skills, interests, followed users and tags
+- [x] Users with no follows still get a sensible For-you feed from skills and interests
+- [x] Domain tests cover: follow/unfollow, For-you includes followed authors and tags first
 
 Spec: `.scratch/connectify-v1/spec.md`
+
+## Comments
+
+- `src/core/follows.ts` (user and tag follows, For-you ranking, profile lists). Screens: `/for-you`, `/people/[id]`, `/tags/[name]`, profile lists. For-you also shows new Solutions from people you follow (story 6). Tests: `follows.test.ts`, `gaps.test.ts`.

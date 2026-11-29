@@ -37,3 +37,12 @@ export async function getUserByAuthId(db: Db, authId: string): Promise<User | nu
   const [user] = await db.select().from(schema.users).where(eq(schema.users.authId, authId));
   return user ?? null;
 }
+
+/** Shown wherever a suspended person tries to post. */
+export const SUSPENDED_MESSAGE = "Your account is suspended, so you can't post right now.";
+
+/** Suspended people can read but not post anything (set by an admin, see core/moderation.ts). */
+export async function isSuspended(db: Db, userId: string): Promise<boolean> {
+  const [row] = await db.select({ at: schema.users.suspendedAt }).from(schema.users).where(eq(schema.users.id, userId));
+  return Boolean(row?.at);
+}

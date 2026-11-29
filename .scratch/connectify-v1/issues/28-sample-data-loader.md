@@ -4,11 +4,15 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Loader creates 50 to 100 realistic Problems across varied tags, authored by sample users
-- [ ] Embeddings generated so related Problems work
-- [ ] Running it twice does not create duplicates
-- [ ] Sample data can be removed in one step
+- [x] Loader creates 50 to 100 realistic Problems across varied tags, authored by sample users
+- [x] Embeddings generated so related Problems work
+- [x] Running it twice does not create duplicates
+- [x] Sample data can be removed in one step
 
 Spec: `.scratch/connectify-v1/spec.md`
+
+## Comments
+
+- `src/core/sample-data` + `npm run sample-data -- load | remove | embed`. 60 Problems by 14 sample people, some Validated, some with Solutions and stars. Tests: `sample-data.test.ts`.

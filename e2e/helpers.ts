@@ -6,7 +6,8 @@ export async function signInTo(page: Page, name: string, path = "/profile") {
   await page.getByLabel("Test sign-in (development only)").fill(name);
   await page.getByRole("button", { name: "Test sign-in" }).click();
   await finishOnboardingIfAsked(page);
-  await expect(page).toHaveURL(new RegExp(`${path.replace(/[/]/g, "\\/")}$`));
+  // Generous: on a cold dev server the first visit to a page compiles it.
+  await expect(page).toHaveURL(new RegExp(`${path.replace(/[/]/g, "\\/")}$`), { timeout: 20_000 });
 }
 
 /** A brand-new account is asked for skills and interests first; pick one of each and carry on. */
@@ -40,6 +41,14 @@ export async function postProblem(
   await page.getByLabel("How big is the impact?").selectOption(fields.impact ?? "high");
   await page.getByRole("textbox", { name: "Tags", exact: true }).fill(fields.tags ?? "water");
   await page.getByRole("button", { name: "Post problem" }).click();
-  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible({ timeout: 20_000 });
   return new URL(page.url()).pathname;
+}
+
+/** Signs in a test account that an admin has verified (test mode only), then lands on `path`. */
+export async function signInVerified(page: Page, name: string, path = "/profile") {
+  const response = await page.request.post("/auth/test-sign-in", { form: { name, next: path, verified: "1" }, maxRedirects: 0 });
+  await page.goto(response.headers().location ?? path); // onboarding first for a new account, like the form
+  await finishOnboardingIfAsked(page);
+  await expect(page).toHaveURL(new RegExp(`${path.replace(/[/]/g, "\/")}$`), { timeout: 20_000 });
 }

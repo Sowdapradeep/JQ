@@ -21,7 +21,8 @@ test("after signing in you land where you were heading, and can sign out", async
   await finishOnboardingIfAsked(page);
   await expect(page).toHaveURL(/\/problems\/new$/);
 
-  await page.getByRole("link", { name: "My profile" }).click();
+  await page.getByRole("button", { name: `Account menu for ${name}` }).click();
+  await page.getByRole("menuitem", { name: "My profile" }).click();
   await expect(page.getByRole("heading", { name })).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/$/);

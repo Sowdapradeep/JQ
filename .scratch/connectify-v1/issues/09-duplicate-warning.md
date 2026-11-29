@@ -4,11 +4,15 @@
 
 **Blocked by:** 08
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Suggestions update as the title/description are typed (debounced)
-- [ ] Each suggestion links to the Problem and offers "I face this too"
-- [ ] User can ignore suggestions and post anyway
-- [ ] Domain tests (with stand-in) cover: similar Problems returned for draft text
+- [x] Suggestions update as the title/description are typed (debounced)
+- [x] Each suggestion links to the Problem and offers "I face this too"
+- [x] User can ignore suggestions and post anyway
+- [x] Domain tests (with stand-in) cover: similar Problems returned for draft text
 
 Spec: `.scratch/connectify-v1/spec.md`
+
+## Comments
+
+- Debounced suggestions in `problem-form.tsx`, each linking to the Problem's "I face this too" section; posting is never blocked. Core: `similarToDraft`. Tests: `similarity.test.ts`.

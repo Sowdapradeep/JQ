@@ -6,3 +6,6 @@ export const CLAN_LIMITS = {
 } as const;
 
 export const TASK_LIMITS = { title: { max: 200 } } as const;
+
+/** Uploaded Clan pictures: images only, up to 2 MB. */
+export const AVATAR_LIMITS = { maxBytes: 2 * 1024 * 1024, types: ["image/png", "image/jpeg", "image/webp", "image/gif"] } as const;

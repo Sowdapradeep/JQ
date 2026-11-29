@@ -4,6 +4,7 @@ import type { Db } from "./db";
 import { ensureUser, type User } from "./users";
 import {
   approveJoin,
+  clanAvatarFile,
   clansOf,
   createClan,
   getClan,
@@ -12,6 +13,7 @@ import {
   rejectJoin,
   removeMember,
   requestToJoin,
+  setClanAvatar,
 } from "./clans";
 
 let db: Db;
@@ -171,5 +173,26 @@ describe("listing Clans", () => {
     ]);
     expect((await clansOf(db, meena.id)).map((c) => [c.name, c.role])).toEqual([["Bus Fixers", "member"]]);
     expect((await clansOf(db, arun.id)).map((c) => [c.name, c.role])).toEqual([["Water Watchers", "owner"]]);
+  });
+});
+
+describe("Clan avatar upload", () => {
+  it("lets only the Owner set an image avatar, within the size limit, and hands back the old one", async () => {
+    const owner = await ensureUser(db, { authId: "test|avatar-owner", name: "Avatar Owner" });
+    const other = await ensureUser(db, { authId: "test|avatar-other", name: "Someone Else" });
+    const created = await createClan(db, owner.id, { name: "Picture Clan" });
+    if (!created.ok) throw new Error("setup");
+    const id = created.clan.id;
+    const png = { contentType: "image/png", size: 1000, storageKey: "clans/a.png" };
+
+    expect(await setClanAvatar(db, other.id, id, png)).toEqual({ ok: false, reason: "not_owner" });
+    expect(await setClanAvatar(db, owner.id, id, { ...png, contentType: "application/pdf" })).toEqual({ ok: false, reason: "type" });
+    expect(await setClanAvatar(db, owner.id, id, { ...png, size: 3 * 1024 * 1024 })).toEqual({ ok: false, reason: "size" });
+    expect(await setClanAvatar(db, owner.id, id, png)).toEqual({ ok: true, previousKey: null });
+    expect(await setClanAvatar(db, owner.id, id, { ...png, storageKey: "clans/b.png" })).toEqual({ ok: true, previousKey: "clans/a.png" });
+
+    const clan = await getClan(db, created.clan.slug, null);
+    expect(clan?.avatarUrl).toMatch(/^\/clans\/picture-clan\/avatar\?v=\d+$/);
+    expect(await clanAvatarFile(db, created.clan.slug)).toBe("clans/b.png");
   });
 });

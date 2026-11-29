@@ -4,11 +4,15 @@
 
 **Blocked by:** 06, 11, 18, 21
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Settings page lists all settings with current values; admin-only
-- [ ] Changes take effect without a redeploy
-- [ ] Invalid values refused
-- [ ] Domain tests cover: admin-only, change applies to derived results
+- [x] Settings page lists all settings with current values; admin-only
+- [x] Changes take effect without a redeploy
+- [x] Invalid values refused
+- [x] Domain tests cover: admin-only, change applies to derived results
 
 Spec: `.scratch/connectify-v1/spec.md`
+
+## Comments
+
+- `/admin/settings` (admin-only) over `changeSetting` in `src/core/admin.ts`; changes apply on the next request. Tests: `admin.test.ts` (refusals, invalid values, and a changed threshold changing Validated).

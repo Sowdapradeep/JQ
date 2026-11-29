@@ -1,4 +1,5 @@
 import { and, count, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 import { schema, type Db } from "./db";
 import { LIMITS } from "./problem-rules";
 import { isForeignKeyViolation } from "./pg-errors";
@@ -46,6 +47,7 @@ export async function contribute(
   if (experience && experience.length > LIMITS.experience.max)
     return { ok: false, errors: { experience: `Your experience can be at most ${LIMITS.experience.max} characters.` } };
 
+  if (await isSuspended(db, userId)) return { ok: false, errors: { experience: SUSPENDED_MESSAGE } };
   if (!isUuid(problemId)) return { ok: false, reason: "not_found" };
   const [problem] = await db
     .select({ authorId: schema.problems.authorId })

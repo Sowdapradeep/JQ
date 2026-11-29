@@ -5,5 +5,7 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts"],
     testTimeout: 20000,
+    // Each test builds a fresh PostgreSQL (PGlite) and applies every migration; give that room.
+    hookTimeout: 60000,
   },
 });

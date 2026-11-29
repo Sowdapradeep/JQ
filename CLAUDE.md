@@ -14,7 +14,8 @@ Next.js 16 + Supabase. Next.js rules for agents: see `AGENTS.md` (read the bundl
 
 - `src/core/` — all business rules. Plain functions taking `db: Db` first. No Next.js imports. **Main test seam**: tests call these against `createTestDb()`.
 - `src/server/` — adapters: database connection, auth/session.
-- `src/app/` — screens and routes; thin, call `src/core`.
+- `src/app/` — screens and routes; thin, call `src/core`. Route groups: `(landing)` home page, `(shell)` every other page (same floating nav and footer).
+- `src/ui/` — design-system primitives (shadcn/Radix); `src/features/<area>/` — UI per area; `src/config/` — typed product copy. See `docs/frontend.md`.
 - Pages that read the session must render it inside `<Suspense>` (Cache Components is on).
 - Test seams (agreed): 1) core module vs real DB, 2) AI providers replaced by predictable stand-ins, 3) a few Playwright journeys.
 

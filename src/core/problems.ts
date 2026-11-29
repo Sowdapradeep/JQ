@@ -1,8 +1,12 @@
-import { and, desc, eq, inArray, lt, or, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, or, type SQL } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { FREQUENCIES, IMPACTS, LIMITS, type Frequency, type Impact } from "./problem-rules";
 import { getSettings, type Settings } from "./settings";
 import { facingCounts, validatedProblemIds } from "./validation";
+import { isUuid } from "./ids";
+import { checkLocation, toLocation, type ProblemLocation } from "./places";
+import { isSuspended, SUSPENDED_MESSAGE } from "./users";
+import { solvedProblemIds } from "./solutions";
 
 /** What the posting form sends. */
 export type ProblemInput = {
@@ -13,6 +17,12 @@ export type ProblemInput = {
   frequency: Frequency;
   impact: Impact;
   tags: string[];
+  /** Where it happens. Missing means everywhere. */
+  reach?: string | null;
+  /** ISO country code, for reach "country". */
+  country?: string | null;
+  /** Place id, for reach "place". */
+  place?: string | null;
 };
 
 export type ProblemView = {
@@ -24,18 +34,19 @@ export type ProblemView = {
   frequency: Frequency;
   impact: Impact;
   tags: string[];
+  location: ProblemLocation;
   author: { id: string; name: string; avatarUrl: string | null };
   /** People (not the author) who clicked "I face this too". */
   facingCount: number;
   /** Worked out from Contributions and the current thresholds; never stored. */
   validated: boolean;
-  /** Derived: being_solved once any Clan has opened a Room for it. */
+  /** Derived: solved once a Solution reaches Starred Survivor, else being_solved once a Clan opened a Room for it. */
   status: ProblemStatus;
   createdAt: Date;
   updatedAt: Date;
 };
 
-export type ProblemStatus = "open" | "being_solved";
+export type ProblemStatus = "open" | "being_solved" | "solved";
 
 export type CreateResult = { ok: true; problem: ProblemView } | { ok: false; errors: Record<string, string> };
 
@@ -56,7 +67,10 @@ export function normaliseTag(raw: string): string {
     .replace(/^-|-$/g, "");
 }
 
-type CleanInput = Omit<ProblemInput, "workaround"> & { workaround: string | null };
+type CleanInput = Omit<ProblemInput, "workaround" | "reach" | "country" | "place"> & {
+  workaround: string | null;
+  location: { reach: ProblemLocation["reach"]; country: string | null; place: string | null };
+};
 
 /** Trims and normalises the input and collects every error, so the form can show them all at once. */
 function validate(input: ProblemInput): { ok: true; value: CleanInput } | { ok: false; errors: Record<string, string> } {
@@ -91,10 +105,13 @@ function validate(input: ProblemInput): { ok: true; value: CleanInput } | { ok: 
   else if (tags.some((t) => t.length < LIMITS.tag.min || t.length > LIMITS.tag.max))
     errors.tags = `Each tag needs ${LIMITS.tag.min}–${LIMITS.tag.max} characters.`;
 
-  if (Object.keys(errors).length) return { ok: false, errors };
+  const location = checkLocation(input);
+  if (!location.ok) errors.location = location.error;
+
+  if (Object.keys(errors).length || !location.ok) return { ok: false, errors };
   return {
     ok: true,
-    value: { title, description, whoExperiences, workaround, frequency: input.frequency, impact: input.impact, tags },
+    value: { title, description, whoExperiences, workaround, frequency: input.frequency, impact: input.impact, tags, location: location.value },
   };
 }
 
@@ -110,6 +127,7 @@ async function upsertTags(tx: Tx, names: string[]): Promise<string[]> {
 }
 
 export async function createProblem(db: Db, authorId: string, raw: ProblemInput): Promise<CreateResult> {
+  if (await isSuspended(db, authorId)) return { ok: false, errors: { form: SUSPENDED_MESSAGE } };
   const checked = validate(raw);
   if (!checked.ok) return checked;
   const input = checked.value;
@@ -124,6 +142,7 @@ export async function createProblem(db: Db, authorId: string, raw: ProblemInput)
         workaround: input.workaround,
         frequency: input.frequency,
         impact: input.impact,
+        ...input.location,
       })
       .returning({ id: schema.problems.id });
     const tagIds = await upsertTags(tx, input.tags);
@@ -142,12 +161,12 @@ export async function createProblem(db: Db, authorId: string, raw: ProblemInput)
 export async function loadProblemViews(db: Db, ids: string[], settings?: Settings): Promise<ProblemView[]> {
   if (ids.length === 0) return [];
   const thresholds = settings ?? (await getSettings(db));
-  const [rows, tagRows, counts, roomRows] = await Promise.all([
+  const [rows, tagRows, counts, roomRows, solved] = await Promise.all([
     db
       .select({ problem: schema.problems, author: schema.users })
       .from(schema.problems)
       .innerJoin(schema.users, eq(schema.users.id, schema.problems.authorId))
-      .where(inArray(schema.problems.id, ids)),
+      .where(and(inArray(schema.problems.id, ids), isNull(schema.problems.hiddenAt))), // hidden Problems vanish everywhere
     db
       .select({ problemId: schema.problemTags.problemId, name: schema.tags.name })
       .from(schema.problemTags)
@@ -158,6 +177,7 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
       .selectDistinct({ problemId: schema.rooms.problemId })
       .from(schema.rooms)
       .where(inArray(schema.rooms.problemId, ids)),
+    solvedProblemIds(db, ids, thresholds),
   ]);
   const beingSolved = new Set(roomRows.map((r) => r.problemId));
 
@@ -184,10 +204,11 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
         frequency: problem.frequency,
         impact: problem.impact,
         tags: (tagsByProblem.get(id) ?? []).sort(),
+        location: toLocation(problem.reach, problem.country, problem.place),
         author: { id: author.id, name: author.name, avatarUrl: author.avatarUrl },
         facingCount: facing.people,
         validated: facing.validated,
-        status: beingSolved.has(id) ? "being_solved" : "open",
+        status: solved.has(id) ? "solved" : beingSolved.has(id) ? "being_solved" : "open",
         createdAt: problem.createdAt,
         updatedAt: problem.updatedAt,
       },
@@ -195,14 +216,12 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
   });
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export { isUuid };
 
-/** Ids come from URLs; anything that is not a UUID can never match a row. */
-export const isUuid = (id: string) => UUID.test(id);
-
-export async function getProblem(db: Db, id: string): Promise<ProblemView | null> {
+/** Pass `settings` when the page already read them, so the badge and anything else on it use one set. */
+export async function getProblem(db: Db, id: string, settings?: Settings): Promise<ProblemView | null> {
   if (!isUuid(id)) return null;
-  const [view] = await loadProblemViews(db, [id]);
+  const [view] = await loadProblemViews(db, [id], settings);
   return view ?? null;
 }
 
@@ -305,6 +324,7 @@ export async function updateProblem(db: Db, userId: string, problemId: string, r
         workaround: input.workaround,
         frequency: input.frequency,
         impact: input.impact,
+        ...input.location,
         updatedAt: new Date(),
       })
       .where(and(eq(schema.problems.id, problemId), eq(schema.problems.authorId, userId)))

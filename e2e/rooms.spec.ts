@@ -46,7 +46,8 @@ test("a Clan opens a Room for a Problem and two members chat in it live", async 
   await expect(page.getByText("Being solved")).toBeVisible();
   await expect(page.getByRole("list", { name: "Clans working on this" }).getByRole("link", { name: clanName })).toBeVisible();
   // One Room per Clan per Problem: this Clan is no longer offered (the Owner may own other Clans from other tests).
-  await expect(page.getByRole("option", { name: clanName })).toHaveCount(0);
+  // (Scoped to the open-room picker: the solution form lists the viewer's Clans too.)
+  await expect(page.getByLabel("Work on this in your Clan").getByRole("option", { name: clanName })).toHaveCount(0);
 
   // Two members in the Room at once: what one says, the other sees without reloading.
   const owner = page;

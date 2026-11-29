@@ -86,14 +86,14 @@ describe("Trending", () => {
   it("follows the weights in settings, so a new kind of activity needs no ranking change", async () => {
     const chatty = await post("Chatty");
     const faced = await post("Faced");
-    await recordActivity(db, { problemId: chatty, kind: "solution", at: daysAgo(1) });
+    await recordActivity(db, { problemId: chatty, kind: "clan_joined", at: daysAgo(1) });
     await facedDaysAgo(faced, 2, 1);
     expect(await trendingIds()).toEqual([faced, chatty]); // unknown kinds weigh 1
 
-    expect(await updateSetting(db, "trending_weight_solution", 3)).toEqual({ ok: true });
+    expect(await updateSetting(db, "trending_weight_clan_joined", 3)).toEqual({ ok: true });
     expect(await trendingIds()).toEqual([chatty, faced]);
 
-    await updateSetting(db, "trending_weight_solution", 0); // switch a kind off
+    await updateSetting(db, "trending_weight_clan_joined", 0); // switch a kind off
     expect(await trendingIds()).toEqual([faced]);
   });
 });

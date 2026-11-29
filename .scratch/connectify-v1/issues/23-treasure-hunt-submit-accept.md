@@ -4,14 +4,18 @@
 
 **Blocked by:** 20, 22
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Lifecycle: assigned to submitted to completed, or submitted back to assigned (sent back)
-- [ ] After the deadline passes, poster can reassign (new assignee and deadline) or reopen to open
-- [ ] Only the poster can accept or send back
-- [ ] Stars on the submission are shown but do not change status
-- [ ] Notifications: application received, assigned, submitted, accepted, sent back
-- [ ] Domain tests cover: every transition, illegal transitions refused, deadline rule
-- [ ] Browser test: verified account posts, assigns, assignee submits, poster accepts
+- [x] Lifecycle: assigned to submitted to completed, or submitted back to assigned (sent back)
+- [x] After the deadline passes, poster can reassign (new assignee and deadline) or reopen to open
+- [x] Only the poster can accept or send back
+- [x] Stars on the submission are shown but do not change status
+- [x] Notifications: application received, assigned, submitted, accepted, sent back
+- [x] Domain tests cover: every transition, illegal transitions refused, deadline rule
+- [x] Browser test: verified account posts, assigns, assignee submits, poster accepts
 
 Spec: `.scratch/connectify-v1/spec.md`
+
+## Comments
+
+- Submit, accept, send back, reassign and reopen after the deadline in `src/core/treasure-hunt.ts`, with notifications. Tests: `treasure-hunt.test.ts`; browser journey `e2e/treasure-hunt.spec.ts`.

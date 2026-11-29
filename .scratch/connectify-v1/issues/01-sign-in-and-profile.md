@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Sign in with Google works end to end and creates a user record on first sign-in
 - [ ] Sign in with GitHub works end to end
@@ -22,3 +22,5 @@ Spec: `.scratch/connectify-v1/spec.md`
 **2026-11-14 — implemented.** Sign-in flow, user upsert, profile, sign-out, proxy redirect, core module and all three test seams are in place. Domain tests use PGlite (real PostgreSQL, in memory) because Docker isn't available; browser tests run on desktop and phone sizes with a test-only sign-in.
 
 Google and GitHub sign-in are built but **not yet verified live**: they need the Supabase project and OAuth apps from `docs/setup.md`. Tick the first two boxes after signing in for real once.
+
+- Real Google and GitHub sign-in are built (`/auth/callback`) but can only be ticked once the team's Supabase project and OAuth apps are set up (needs the team's Supabase keys; see `docs/setup.md`).

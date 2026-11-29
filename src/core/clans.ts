@@ -1,8 +1,10 @@
 import { and, asc, count, eq } from "drizzle-orm";
 import { ownerCheck } from "./clan-access";
-import { CLAN_LIMITS } from "./clan-rules";
+import { AVATAR_LIMITS, CLAN_LIMITS } from "./clan-rules";
 import { schema, type Db } from "./db";
+import { notify, personName } from "./notifications";
 import { pgCode } from "./pg-errors";
+import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 import { isUuid, normaliseTag } from "./problems";
 import { createGeneralRoom } from "./rooms";
 
@@ -78,6 +80,7 @@ function isHttpsUrl(value: string): boolean {
 
 /** Creates a Clan with the creator as its Owner. */
 export async function createClan(db: Db, ownerId: string, raw: ClanInput): Promise<CreateClanResult> {
+  if (await isSuspended(db, ownerId)) return { ok: false, errors: { name: SUSPENDED_MESSAGE } };
   const checked = validate(raw);
   if (!checked.ok) return checked;
   const { slug, name, description, avatarUrl } = checked.value;
@@ -195,6 +198,15 @@ export async function requestToJoin(db: Db, userId: string, clanId: string): Pro
     if (pgCode(error) === "23503") return { ok: false, reason: "not_found" }; // no such Clan
     throw error;
   }
+  const [clan] = await db.select({ ownerId: clans.ownerId, slug: clans.slug, name: clans.name }).from(clans).where(eq(clans.id, clanId));
+  if (clan) {
+    await notify(db, clan.ownerId, {
+      type: "join_request",
+      actorId: userId,
+      text: `${await personName(db, userId)} asks to join ${clan.name}`,
+      href: `/clans/${clan.slug}#requests-heading`,
+    });
+  }
   return { ok: true };
 }
 
@@ -226,7 +238,12 @@ export async function approveJoin(db: Db, ownerId: string, clanId: string, userI
     .set({ status: "active" })
     .where(memberRow(clanId, userId, "pending"))
     .returning({ userId: clanMembers.userId });
-  return updated.length ? { ok: true } : { ok: false, reason: "not_found" };
+  if (updated.length === 0) return { ok: false, reason: "not_found" };
+  const [clan] = await db.select({ slug: clans.slug, name: clans.name }).from(clans).where(eq(clans.id, clanId));
+  if (clan) {
+    await notify(db, userId, { type: "join_approved", actorId: ownerId, text: `You're now a member of ${clan.name}`, href: `/clans/${clan.slug}` });
+  }
+  return { ok: true };
 }
 
 export async function rejectJoin(db: Db, ownerId: string, clanId: string, userId: string): Promise<ClanActionResult> {
@@ -243,4 +260,41 @@ export async function removeMember(db: Db, ownerId: string, clanId: string, user
   if (userId === check.ownerId) return { ok: false, reason: "not_found" };
   const removed = await db.delete(clanMembers).where(memberRow(clanId, userId, "active")).returning({ userId: clanMembers.userId });
   return removed.length ? { ok: true } : { ok: false, reason: "not_found" };
+}
+
+// ---- Avatar upload (Owner only) ------------------------------------------------------------------
+
+export { AVATAR_LIMITS };
+
+export type AvatarResult =
+  | { ok: true; previousKey: string | null }
+  | { ok: false; reason: "not_found" | "not_owner" | "type" | "size" };
+
+/**
+ * The Owner sets the Clan's picture from an uploaded image (bytes already stored under
+ * `storageKey`). Returns the previous stored key so the caller can delete those bytes.
+ */
+export async function setClanAvatar(
+  db: Db,
+  callerId: string,
+  clanId: string,
+  file: { contentType: string; size: number; storageKey: string },
+): Promise<AvatarResult> {
+  if (!(AVATAR_LIMITS.types as readonly string[]).includes(file.contentType)) return { ok: false, reason: "type" };
+  if (file.size <= 0 || file.size > AVATAR_LIMITS.maxBytes) return { ok: false, reason: "size" };
+  const check = await ownerCheck(db, callerId, clanId);
+  if (!check.ok) return check;
+  const [before] = await db.select({ slug: clans.slug, key: clans.avatarStorageKey }).from(clans).where(eq(clans.id, clanId));
+  // The page shows it through our own route; the version number busts browser caches on change.
+  await db
+    .update(clans)
+    .set({ avatarStorageKey: file.storageKey, avatarUrl: `/clans/${before.slug}/avatar?v=${Date.now()}`, updatedAt: new Date() })
+    .where(eq(clans.id, clanId));
+  return { ok: true, previousKey: before.key };
+}
+
+/** The stored avatar of a Clan, by slug, for the image route. Null when it uses a link or has none. */
+export async function clanAvatarFile(db: Db, slug: string): Promise<string | null> {
+  const [row] = await db.select({ key: clans.avatarStorageKey }).from(clans).where(eq(clans.slug, slug));
+  return row?.key ?? null;
 }

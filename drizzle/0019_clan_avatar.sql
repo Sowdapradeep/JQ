@@ -1,0 +1,1 @@
+ALTER TABLE "clans" ADD COLUMN "avatar_storage_key" text;

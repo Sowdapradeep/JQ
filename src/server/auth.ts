@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { getUserByAuthId, type User } from "@/core/users";
@@ -53,5 +53,12 @@ export async function requireUser(returnTo: string): Promise<User> {
   const user = await getSignedInUser();
   if (!user) redirect(signInUrl(returnTo));
   if (!user.onboardedAt && !returnTo.startsWith("/welcome")) redirect(welcomeUrl(returnTo));
+  return user;
+}
+
+/** The signed-in admin; anyone else gets the same 404 as a page that doesn't exist. */
+export async function requireAdmin(returnTo: string): Promise<User> {
+  const user = await requireUser(returnTo);
+  if (user.role !== "admin") notFound();
   return user;
 }

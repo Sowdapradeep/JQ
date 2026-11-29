@@ -4,13 +4,17 @@
 
 **Blocked by:** 04, 14
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Solution form with text, links, attachments and optional Clan (must be a member)
-- [ ] "Propose solution" action available inside a Problem Room
-- [ ] Proposer (or Clan) becomes a Survivor of the Problem
-- [ ] Problem page lists Solutions and Survivors; Solved Problems still accept Solutions
-- [ ] Proposing a Solution counts as Trending activity
-- [ ] Domain tests cover: create, Clan option membership check, Survivor recorded
+- [x] Solution form with text, links, attachments and optional Clan (must be a member)
+- [x] "Propose solution" action available inside a Problem Room
+- [x] Proposer (or Clan) becomes a Survivor of the Problem
+- [x] Problem page lists Solutions and Survivors; Solved Problems still accept Solutions
+- [x] Proposing a Solution counts as Trending activity
+- [x] Domain tests cover: create, Clan option membership check, Survivor recorded
 
 Spec: `.scratch/connectify-v1/spec.md`
+
+## Comments
+
+- `src/core/solutions.ts`. The Solution form takes text, links, optional Clan and files (uploaded to `/problems/[id]/solutions/[sid]/files/upload` right after the Solution is saved). "Propose a solution" in Problem Rooms opens the form with that Clan picked. Tests: `solutions.test.ts`, `e2e/solutions.spec.ts`.

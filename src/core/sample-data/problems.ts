@@ -1,0 +1,112 @@
+import type { Frequency, Impact } from "../problem-rules";
+
+/** Sample people. Every one of them has an auth id starting with `sample|`, which is how removal finds them. */
+export const SAMPLE_PEOPLE = [
+  "Ananya Iyer", "Rahul Verma", "Fatima Shaikh", "Karthik Raman", "Meera Nair", "Arjun Singh", "Priya Das",
+  "Imran Khan", "Lakshmi Reddy", "Vikram Joshi", "Sneha Patil", "Joseph Mathew", "Divya Menon", "Rohan Gupta",
+] as const;
+
+/**
+ * Where each sample Problem happens, by title. Problems not listed are pinned to a city, taken in
+ * turn from SAMPLE_CITIES, so the Earth view has something in many places.
+ */
+export const SAMPLE_LOCATIONS: Record<string, { reach: "everywhere" } | { reach: "country"; country: string } | { reach: "place"; place: string }> = {
+  "Bus tracking app shows wrong arrival times": { reach: "everywhere" },
+  "Lab reports are only given on paper": { reach: "everywhere" },
+  "Elderly parents alone during the day": { reach: "everywhere" },
+  "Gig workers lose pay when the app goes down": { reach: "everywhere" },
+  "Interview calls ask for experience freshers can't have": { reach: "everywhere" },
+  "Job scams on WhatsApp": { reach: "everywhere" },
+  "Phone repair shops swap original parts": { reach: "everywhere" },
+  "Unclear weather forecasts for sowing": { reach: "everywhere" },
+  "Scholarship money arrives after the semester ends": { reach: "country", country: "IN" },
+  "GST filing is too confusing for tiny businesses": { reach: "country", country: "IN" },
+  "Ration card update takes six months": { reach: "country", country: "IN" },
+  "Aadhaar address change rejected again and again": { reach: "country", country: "IN" },
+  "Elderly people can't use UPI safely": { reach: "country", country: "IN" },
+  "Crop insurance claims never get paid": { reach: "country", country: "IN" },
+  "Anganwadi meals stopped for weeks": { reach: "country", country: "IN" },
+  "Power cuts every evening without notice": { reach: "country", country: "PK" },
+  "Small shops can't accept card payments": { reach: "country", country: "BD" },
+  "Farm labour shortage at harvest": { reach: "country", country: "NP" },
+  "Plastic burning at the dump yard": { reach: "place", place: "dhaka" },
+  "Drains overflow every monsoon": { reach: "place", place: "mumbai" },
+  "Lake is filling with sewage": { reach: "place", place: "bengaluru" },
+  "Women don't feel safe on the last train": { reach: "place", place: "delhi" },
+  "Construction dust chokes our street": { reach: "place", place: "lagos" },
+  "Rent agreements favour the owner": { reach: "place", place: "nairobi" },
+  "Building has no fire exit": { reach: "place", place: "jakarta" },
+  "Night buses skip our stop after 9pm": { reach: "place", place: "chennai" },
+};
+
+export const SAMPLE_CITIES = [
+  "hyderabad", "pune", "kolkata", "jaipur", "kochi", "lucknow", "coimbatore", "patna", "ahmedabad", "madurai",
+  "bhopal", "guwahati", "nagpur", "varanasi", "colombo", "kathmandu", "karachi", "manila", "bangkok", "sao-paulo",
+  "mexico-city", "cairo", "london", "new-york",
+];
+
+type Sample = [title: string, description: string, who: string, workaround: string | null, frequency: Frequency, impact: Impact, tags: string[]];
+
+/** Realistic Problems for private testing. Short, specific, in the voice of the person who has them. */
+export const SAMPLE_PROBLEMS: Sample[] = [
+  ["Night buses skip our stop after 9pm", "After 9pm the city buses on route 47 drive past the hospital stop without slowing down. Night-shift nurses wait 40 minutes or pay for an auto.", "Night-shift hospital staff", "Share autos, which cost five times the bus fare", "daily", "high", ["transport", "buses", "night-shift"]],
+  ["Bus tracking app shows wrong arrival times", "The official bus app says the bus is 2 minutes away when it hasn't left the depot. Students rely on it and miss classes.", "College students and office commuters", "Ask people at the stop or call friends on the bus", "daily", "medium", ["transport", "apps", "buses"]],
+  ["No footpath on the road to the railway station", "The 800m road from our colony to the station has no footpath. People walk in traffic with children and luggage.", "Residents walking to the station", null, "daily", "critical", ["roads", "safety", "walking"]],
+  ["Metro feeder buses stop running at 8pm", "The feeder bus from the metro to our area stops at 8pm, but most offices close at 7:30. The last stretch has no transport.", "Metro commuters in outer suburbs", "Walk 3 km or take a bike taxi", "daily", "high", ["transport", "metro", "last-mile"]],
+  ["Auto drivers refuse short trips", "Auto drivers refuse trips under 2 km or ask double the meter fare, especially to elderly passengers.", "Elderly people and people with heavy bags", "Pay extra or walk", "weekly", "medium", ["transport", "autos", "elderly"]],
+  ["Water tanker never comes on the promised day", "The municipal water tanker is booked for Tuesday but arrives Thursday or Friday, so families buy 20-litre cans every week.", "Families in areas without piped water", "Buy cans from private sellers", "weekly", "high", ["water", "tankers", "municipal"]],
+  ["Tap water is brown after the rains", "For two weeks after heavy rain the tap water is brown and smells. Nobody tells us when it is safe again.", "Households on the old pipeline", "Boil water and use filters", "monthly", "high", ["water", "health", "monsoon"]],
+  ["Borewell water has too much fluoride", "Our village borewell water has high fluoride. Children have yellow teeth and older people have joint pain.", "Village families using borewells", "Buy drinking water from the next town", "daily", "critical", ["water", "health", "villages"]],
+  ["Apartment water motor runs dry and burns out", "When the sump is empty the water motor keeps running and burns out. Repairs cost us every two months.", "Apartment associations", "Someone switches the motor off by hand", "monthly", "medium", ["water", "apartments", "electrical"]],
+  ["Power cuts every evening without notice", "Electricity goes off between 7 and 9pm almost every day. The electricity board never announces it.", "Families with students and home businesses", "Inverters, which most people can't afford", "daily", "high", ["electricity", "power-cuts"]],
+  ["Voltage drops damage fridges and fans", "Low voltage in summer burns out fridge compressors and fan motors. We have replaced two fridges in three years.", "Households at the end of the power line", "Buy voltage stabilisers", "weekly", "high", ["electricity", "voltage", "appliances"]],
+  ["Electricity bill estimate instead of meter reading", "The meter reader doesn't come, so we get estimated bills that are much higher. Correcting them takes three office visits.", "Households and small shops", "Pay and argue later", "monthly", "medium", ["electricity", "billing", "government-services"]],
+  ["Streetlights off on the lake road", "Half the streetlights on the lake road have been off for months. Women avoid walking there after dark.", "Walkers and women returning from work", null, "daily", "high", ["safety", "streetlights", "women"]],
+  ["Rural students can't attend online classes", "Mobile data in our village drops every evening, so students miss online classes and recorded lectures won't load.", "Rural college students", "Go to the town library to download videos", "daily", "high", ["education", "internet", "rural"]],
+  ["School fees rise without notice", "Our private school raised fees 30% mid-year with a WhatsApp message. There was no meeting and no breakdown.", "Parents of private school students", null, "rarely", "high", ["education", "fees", "parents"]],
+  ["Government school has no science lab", "Our government high school has no working lab. Students learn experiments only from the textbook before board exams.", "Government school students", "Teachers show videos on their own phones", "daily", "medium", ["education", "schools", "science"]],
+  ["Scholarship money arrives after the semester ends", "State scholarship money reaches our account months after fees are due, so poor students take loans or drop out.", "First-generation college students", "Borrow from relatives at interest", "rarely", "critical", ["education", "scholarships", "government-services"]],
+  ["Too few teachers who speak the local language", "Teachers transferred from other states don't speak our language, and small children don't understand the lessons.", "Primary school children in tribal areas", null, "daily", "high", ["education", "language", "schools"]],
+  ["College certificates take months to collect", "Getting a transcript or degree certificate takes five visits and two months, which delays job and visa applications.", "Recent graduates", "Pay agents to speed it up", "rarely", "medium", ["education", "paperwork", "jobs"]],
+  ["Hostel food makes students sick", "The college hostel mess serves stale food. Several students get stomach infections every month.", "Hostel students", "Eat outside, which most can't afford", "weekly", "high", ["education", "hostels", "health"]],
+  ["Hospital queues start at 5am", "To get a token at the government hospital OPD you must queue from 5am. Sick and elderly people stand for hours.", "Patients at government hospitals", "Send a family member to hold a place", "daily", "high", ["health", "hospitals", "queues"]],
+  ["No ambulance reaches our village in time", "The ambulance takes over an hour to reach our village. Pregnant women are taken on bikes.", "Village families", "Private jeeps at high prices", "monthly", "critical", ["health", "ambulance", "rural"]],
+  ["Medicines out of stock at the free pharmacy", "The government pharmacy is often out of diabetes and blood pressure medicines, so patients skip doses.", "Patients with chronic illness", "Buy at private pharmacies", "weekly", "high", ["health", "medicines", "elderly"]],
+  ["Lab reports are only given on paper", "Blood test reports are printed on paper only. When we see another doctor we lose them or repeat the tests.", "Patients seeing several doctors", "Take photos of every report", "monthly", "low", ["health", "records", "technology"]],
+  ["Elderly parents alone during the day", "Our parents are alone all day while we work. Nobody checks if they took medicines or fell down.", "Working children of elderly parents", "Ask neighbours to look in", "daily", "high", ["elderly", "care", "health"]],
+  ["Garbage collection skips our lane", "The garbage truck skips our narrow lane, so people dump waste at the corner and it smells and draws dogs.", "Residents of narrow lanes", "Carry bags to the main road", "daily", "medium", ["waste", "sanitation", "municipal"]],
+  ["Drains overflow every monsoon", "The drain in front of our shops overflows with every heavy rain. Water enters shops and stock is ruined.", "Shopkeepers on low-lying streets", "Raise the floor with sandbags", "monthly", "high", ["drains", "monsoon", "small-business"]],
+  ["Potholes on the main road cause accidents", "Deep potholes on the main road fill with water. Two-wheeler riders fall at night.", "Two-wheeler riders", null, "daily", "critical", ["roads", "potholes", "safety"]],
+  ["Speed breakers without paint", "New speed breakers on the highway service road are unpainted and invisible at night.", "Drivers and riders", null, "daily", "high", ["roads", "safety", "night"]],
+  ["Stray dogs chase children to school", "A pack of stray dogs near the school gate chases children. Two were bitten this year.", "Parents and school children", "Parents walk children to the gate", "daily", "high", ["safety", "stray-dogs", "children"]],
+  ["Farmers can't get fair price at the market", "Middlemen at the mandi set prices for vegetables. Farmers sell below cost because produce can't wait.", "Small vegetable farmers", "Sell to the same trader every season", "weekly", "critical", ["agriculture", "markets", "farmers"]],
+  ["Crop insurance claims never get paid", "We paid crop insurance, our crop failed, and the claim has been 'under process' for a year.", "Small farmers", null, "rarely", "critical", ["agriculture", "insurance", "government-services"]],
+  ["No cold storage near the village", "Tomatoes rot within days because the nearest cold storage is 80 km away.", "Vegetable farmers", "Sell quickly at any price", "weekly", "high", ["agriculture", "storage", "rural"]],
+  ["Farm labour shortage at harvest", "Young people moved to cities, and at harvest we can't find workers even at double wages.", "Farm owners", "Leave part of the crop unharvested", "rarely", "high", ["agriculture", "labour", "jobs"]],
+  ["Unclear weather forecasts for sowing", "Forecasts on TV are for the whole district. We sow too early or too late because rain differs village to village.", "Rain-fed farmers", "Ask elders and guess", "monthly", "medium", ["agriculture", "weather", "technology"]],
+  ["Gig workers lose pay when the app goes down", "When the delivery app crashes during peak hours we can't take orders and lose the whole day's incentive.", "Delivery partners", null, "weekly", "high", ["jobs", "gig-work", "apps"]],
+  ["No toilets for women vendors at the market", "Women selling at the weekly market have no toilet for 10 hours. Many drink less water and fall sick.", "Women street vendors", "Use a shop toilet for a fee", "weekly", "high", ["women", "sanitation", "small-business"]],
+  ["Small shops can't accept card payments", "Card machines cost too much rent for small shops, and customers without cash walk away.", "Small shopkeepers", "Ask customers to pay by UPI", "daily", "medium", ["small-business", "payments", "technology"]],
+  ["GST filing is too confusing for tiny businesses", "Small traders don't understand GST returns and pay accountants more than the tax itself.", "Tiny business owners", "Pay a local accountant each month", "monthly", "medium", ["small-business", "tax", "government-services"]],
+  ["Interview calls ask for experience freshers can't have", "Every 'fresher' job asks for two years of experience. Graduates from small towns never get a first job.", "Fresh graduates", "Unpaid internships", "weekly", "high", ["jobs", "freshers", "education"]],
+  ["Job scams on WhatsApp", "Fake job offers on WhatsApp ask for 'registration fees'. Students lose thousands of rupees.", "Job seekers", null, "weekly", "high", ["jobs", "scams", "safety"]],
+  ["Rent agreements favour the owner", "Owners keep three months' deposit and deduct for normal wear, and tenants have no simple way to dispute it.", "Tenants in cities", null, "rarely", "medium", ["housing", "rent", "law"]],
+  ["Landlords refuse tenants by religion or food habits", "Many owners openly refuse single women, some religions or non-vegetarians, so finding a flat takes months.", "Single women and minority tenants", "Stay in expensive PGs", "rarely", "high", ["housing", "discrimination", "women"]],
+  ["Building has no fire exit", "Our six-floor building has one narrow staircase and no fire exit. Nobody inspects it.", "Residents of older buildings", null, "rarely", "critical", ["housing", "safety", "fire"]],
+  ["Ration card update takes six months", "Adding a newborn to the ration card needs months of visits, so the family gets less grain meanwhile.", "Low-income families", "Pay an agent", "rarely", "high", ["government-services", "ration", "paperwork"]],
+  ["Aadhaar address change rejected again and again", "Address change requests are rejected for unclear reasons, and every retry needs a new appointment.", "People who moved cities", null, "rarely", "medium", ["government-services", "paperwork", "id-documents"]],
+  ["Pension stops when the bank changes its systems", "Old-age pension stopped for three months after the bank merged. Nobody explains how to restart it.", "Elderly pensioners", "Borrow from family", "rarely", "critical", ["elderly", "pension", "banking"]],
+  ["Bank branch has no wheelchair access", "Our bank branch is up steep steps with no ramp, so wheelchair users must call the manager outside.", "People using wheelchairs", null, "monthly", "high", ["accessibility", "banking"]],
+  ["Government offices have no ramps", "Most government offices in our district have no ramp or lift. People with disabilities can't reach the counters.", "People with disabilities", "Ask strangers to carry them", "weekly", "high", ["accessibility", "government-services"]],
+  ["Sign language interpreters unavailable at hospitals", "Deaf patients can't explain symptoms at hospitals because there are no interpreters.", "Deaf patients", "Write on paper", "monthly", "high", ["accessibility", "health"]],
+  ["Lake is filling with sewage", "Untreated sewage flows into our lake, fish are dying and the smell reaches homes.", "Residents near the lake", null, "daily", "high", ["environment", "lakes", "sanitation"]],
+  ["Construction dust chokes our street", "Three buildings are being built without covers. Dust is everywhere and children cough all the time.", "Residents near construction sites", "Keep windows shut", "daily", "medium", ["environment", "air-quality", "health"]],
+  ["Plastic burning at the dump yard", "The dump yard burns plastic at night. Smoke enters homes for kilometres.", "Families near dump yards", null, "weekly", "high", ["environment", "air-quality", "waste"]],
+  ["Trees cut for road widening are never replanted", "Hundreds of trees were cut for the road and none were replanted. The road is now unbearably hot.", "Pedestrians and street vendors", null, "rarely", "medium", ["environment", "trees", "roads"]],
+  ["No safe place for children to play", "Our ward has no park or ground. Children play on the road between parked cars.", "Parents in dense neighbourhoods", null, "daily", "medium", ["children", "parks", "safety"]],
+  ["Anganwadi meals stopped for weeks", "The anganwadi centre stopped serving meals because supplies didn't arrive. Small children went without.", "Mothers of young children", null, "rarely", "critical", ["children", "nutrition", "government-services"]],
+  ["Women don't feel safe on the last train", "The ladies' coach on the last local train is often empty and unguarded.", "Women commuting late", "Travel in groups or skip late shifts", "daily", "high", ["women", "safety", "transport"]],
+  ["Mobile network dead inside the hospital", "There is no mobile signal inside the district hospital, so relatives can't be reached in emergencies.", "Patients' families", "Go outside to call", "daily", "medium", ["technology", "internet", "hospitals"]],
+  ["Phone repair shops swap original parts", "Some repair shops swap original phone parts for fake ones during repairs, and phones fail weeks later.", "Phone owners", null, "rarely", "medium", ["technology", "consumer-rights"]],
+  ["Elderly people can't use UPI safely", "Older people are tricked into approving fake UPI requests and lose their savings.", "Elderly people new to digital payments", "Children manage their money", "weekly", "high", ["elderly", "payments", "scams"]],
+];

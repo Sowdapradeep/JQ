@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { identityFromAuthUser } from "@/core/identity";
+import { mayJoin } from "@/core/invites";
 import { ensureUser } from "@/core/users";
 import { createSupabaseServerClient } from "@/server/auth";
 import { safeNextPath, siteOrigin, supabaseConfigured, welcomeUrl } from "@/server/auth-config";
@@ -17,6 +18,12 @@ export async function GET(request: NextRequest) {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data.user) return fail("sign_in_failed");
+
+  // Private testing: only invited emails (and admins) get in while PRIVATE_BETA=1.
+  if (!(await mayJoin(await getDb(), data.user.email, process.env.PRIVATE_BETA === "1"))) {
+    await supabase.auth.signOut();
+    return fail("not_invited");
+  }
 
   let onboarded: boolean;
   try {

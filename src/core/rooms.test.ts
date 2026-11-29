@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing/test-db";
-import type { Db } from "./db";
-import { ensureUser, type User } from "./users";
+import { eq } from "drizzle-orm";
+import { schema, type Db } from "./db";
+import { ensureUser, SUSPENDED_MESSAGE, type User } from "./users";
 import { approveJoin, createClan, requestToJoin } from "./clans";
 import { createProblem, getProblem, updateProblem } from "./problems";
 import { listTrendingProblems } from "./trending";
@@ -146,5 +147,16 @@ describe("Problem Rooms", () => {
     expect((await listTrendingProblems(db)).map((p) => p.id)).toEqual([]);
     await openRoom(db, owner.id, clanId, problemId);
     expect((await listTrendingProblems(db)).map((p) => p.id)).toEqual([problemId]);
+  });
+});
+
+describe("suspended members", () => {
+  it("can still read the Room but can't post messages until the suspension is lifted", async () => {
+    const roomId = await generalRoomId();
+    await db.update(schema.users).set({ suspendedAt: new Date() }).where(eq(schema.users.id, member.id));
+    expect(await postMessage(db, member.id, roomId, "Can I still talk?")).toEqual({ ok: false, error: SUSPENDED_MESSAGE });
+    expect(await listMessages(db, member.id, roomId)).toEqual([]); // reading still works
+    await db.update(schema.users).set({ suspendedAt: null }).where(eq(schema.users.id, member.id));
+    expect((await postMessage(db, member.id, roomId, "Back again.")).ok).toBe(true);
   });
 });

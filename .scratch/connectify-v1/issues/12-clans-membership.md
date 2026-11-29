@@ -25,3 +25,5 @@ Spec: `.scratch/connectify-v1/spec.md`
 - Avatar is an **https image link** for now (http would be blocked as mixed content). Uploads arrive with ticket 04's storage; the form hint says so.
 - Tests: 11 core tests (`src/core/clans.test.ts`) and one browser journey: create (with a refused short name), appear in the list, request to join, Owner approves, Member leaves (`e2e/clans.spec.ts`).
 - For ticket 13: create the General room inside `createClan`'s transaction, and backfill existing Clans in the migration.
+
+- Avatar upload (promised in the ticket 12 plan once file storage existed): the Owner uploads a PNG, JPEG, WebP or GIF up to 2 MB from the Clan page (`setClanAvatar`, routes under `/clans/[slug]/avatar`); the link field stays as an alternative. Tests: `clans.test.ts` ("Clan avatar upload") and `e2e/clans.spec.ts`.

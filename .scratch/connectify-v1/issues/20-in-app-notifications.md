@@ -4,13 +4,17 @@
 
 **Blocked by:** 07, 12, 18
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Bell with unread count, live updates
-- [ ] Notification list; mark one / all read
-- [ ] Types: join request, join approved, new Solution on a Problem I face, star on my Solution, comment on my Problem
-- [ ] Per-type on/off preferences; disabled types are not created
-- [ ] Notification mechanism lets later tickets add types without changes to the bell or list
-- [ ] Domain tests cover: each type created for the right user, preferences respected
+- [x] Bell with unread count, live updates
+- [x] Notification list; mark one / all read
+- [x] Types: join request, join approved, new Solution on a Problem I face, star on my Solution, comment on my Problem
+- [x] Per-type on/off preferences; disabled types are not created
+- [x] Notification mechanism lets later tickets add types without changes to the bell or list
+- [x] Domain tests cover: each type created for the right user, preferences respected
 
 Spec: `.scratch/connectify-v1/spec.md`
+
+## Comments
+
+- `src/core/notifications.ts`: one type registry, per-type mutes, created inside the core rules. Bell polls every 30 s (stand-in for Realtime, as in ticket 13). Tests: `notifications.test.ts`.

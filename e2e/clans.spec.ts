@@ -28,6 +28,11 @@ test("create a Clan, approve a join request, and the Member leaves", async ({ pa
   await expect(page.getByText("1 person · Owner:")).toBeVisible();
   const clanPath = new URL(page.url()).pathname;
 
+  // The Owner uploads the Clan's picture.
+  const pixel = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.getByText("Change picture").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: pixel });
+  await expect(page.locator('img[src*="/avatar?v="]').first()).toBeVisible({ timeout: 15_000 });
+
   // It appears in the Clans list.
   await page.goto("/clans");
   await expect(page.getByRole("link", { name })).toBeVisible();

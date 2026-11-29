@@ -22,12 +22,13 @@ export function getDb(): Promise<Db> {
 async function createDb(): Promise<Db> {
   if (process.env.DB_DRIVER === "pglite") {
     const { PGlite } = await import("@electric-sql/pglite");
+    const { vector } = await import("@electric-sql/pglite-pgvector");
     const { drizzle } = await import("drizzle-orm/pglite");
     const { migrate } = await import("drizzle-orm/pglite/migrator");
     // Test-only local database folder; ignored by the production file tracer.
     const dataDir = path.resolve(/*turbopackIgnore: true*/ process.env.PGLITE_DIR ?? path.join(".data", "pglite"));
     mkdirSync(path.dirname(dataDir), { recursive: true });
-    const client = new PGlite(dataDir);
+    const client = new PGlite(dataDir, { extensions: { vector } });
     const db = drizzle(client, { schema });
     await migrate(db, { migrationsFolder: path.join(process.cwd(), "drizzle") });
     return db as unknown as Db;

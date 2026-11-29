@@ -1,10 +1,12 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import type { Person } from "./clans";
+import { notify, personName, problemTitle } from "./notifications";
 import { schema, type Db } from "./db";
 import { pgCode } from "./pg-errors";
 import { COMMENT_LIMITS } from "./problem-rules";
 import { isUuid } from "./problems";
 import { cleanText } from "./text";
+import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 
 /**
  * A comment thread per Problem, kept apart from Contributions and Solutions. Anyone signed in may
@@ -37,7 +39,7 @@ export async function listComments(db: Db, problemId: string): Promise<CommentVi
     .select({ comment: comments, author: users })
     .from(comments)
     .innerJoin(users, eq(users.id, comments.authorId))
-    .where(eq(comments.problemId, problemId))
+    .where(and(eq(comments.problemId, problemId), isNull(comments.hiddenAt)))
     .orderBy(asc(comments.createdAt), asc(comments.id))
     .limit(COMMENTS_SHOWN);
   return rows.map(toView);
@@ -51,9 +53,19 @@ async function withAuthor(db: Db, row: typeof comments.$inferSelect): Promise<Co
 export async function addComment(db: Db, userId: string, problemId: string, rawBody: string): Promise<CommentResult> {
   const cleaned = clean(rawBody);
   if (!cleaned.ok) return cleaned;
+  if (await isSuspended(db, userId)) return { ok: false, error: SUSPENDED_MESSAGE };
   if (!isUuid(problemId)) return { ok: false, error: "not_found" };
   try {
     const [row] = await db.insert(comments).values({ problemId, authorId: userId, body: cleaned.text }).returning();
+    const [problem] = await db.select({ authorId: schema.problems.authorId }).from(schema.problems).where(eq(schema.problems.id, problemId));
+    if (problem) {
+      await notify(db, problem.authorId, {
+        type: "problem_comment",
+        actorId: userId,
+        text: `${await personName(db, userId)} commented on “${await problemTitle(db, problemId)}”`,
+        href: `/problems/${problemId}#comments-heading`,
+      });
+    }
     return withAuthor(db, row);
   } catch (error) {
     // The Problem does not exist (or was deleted while typing): the foreign key says so.

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] Post form with all text fields and tags; required fields validated
 - [x] Problem page shows all fields and the author's name

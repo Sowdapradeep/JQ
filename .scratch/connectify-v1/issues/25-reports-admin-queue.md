@@ -4,13 +4,17 @@
 
 **Blocked by:** 07, 13, 17, 22
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Report button on each content type and on profiles, with a reason
-- [ ] Admin queue lists open reports; admins resolve them
-- [ ] Actions: hide content, warn, suspend user, remove verified status
-- [ ] Hidden content excluded everywhere (feeds, search, related Problems, Treasury)
-- [ ] Suspended users cannot post
-- [ ] Domain tests cover: report, each action, hidden exclusion, suspended user refused
+- [x] Report button on each content type and on profiles, with a reason
+- [x] Admin queue lists open reports; admins resolve them
+- [x] Actions: hide content, warn, suspend user, remove verified status
+- [x] Hidden content excluded everywhere (feeds, search, related Problems, Treasury)
+- [x] Suspended users cannot post
+- [x] Domain tests cover: report, each action, hidden exclusion, suspended user refused
 
 Spec: `.scratch/connectify-v1/spec.md`
+
+## Comments
+
+- `src/core/moderation.ts`: reports, admin queue (`/admin/reports`), hide/warn/suspend/unverify/dismiss. `hidden_at` filters in every read; suspended people refused in every core function that creates content. Tests: `moderation.test.ts`.

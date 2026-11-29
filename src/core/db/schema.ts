@@ -1,11 +1,14 @@
 import { sql } from "drizzle-orm";
-import { index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, vector } from "drizzle-orm/pg-core";
 import { FREQUENCIES, IMPACTS } from "../problem-rules";
+import { REACHES } from "../places";
 
 /**
  * A person using Connectify. Created on first sign-in.
  * `authId` is the id given by the auth provider (Supabase Auth, or the test sign-in).
  */
+export const userRole = pgEnum("user_role", ["user", "admin"]);
+
 export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   authId: text("auth_id").notNull().unique(),
@@ -14,12 +17,19 @@ export const users = pgTable("users", {
   avatarUrl: text("avatar_url"),
   /** Set when the person finished picking skills and interests; null means onboarding is still due. */
   onboardedAt: timestamp("onboarded_at", { withTimezone: true, precision: 3 }),
+  /** "admin" for the startup team (moderation, verification, settings); everyone else is "user". */
+  role: userRole("role").notNull().default("user"),
+  /** Set by an admin for companies, NGOs and known people; only they can post Precious Problems. */
+  verifiedAt: timestamp("verified_at", { withTimezone: true, precision: 3 }),
+  /** Suspended people can read but not post anything. */
+  suspendedAt: timestamp("suspended_at", { withTimezone: true, precision: 3 }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }).enableRLS(); // server code uses the owner role; browsers get no direct access
 
 export const problemFrequency = pgEnum("problem_frequency", FREQUENCIES);
 export const problemImpact = pgEnum("problem_impact", IMPACTS);
+export const problemReach = pgEnum("problem_reach", REACHES);
 
 /** A real-world problem someone experiences. Always public. */
 export const problems = pgTable(
@@ -33,8 +43,16 @@ export const problems = pgTable(
     description: text("description").notNull(),
     whoExperiences: text("who_experiences").notNull(),
     workaround: text("workaround"),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
     frequency: problemFrequency("frequency").notNull(),
     impact: problemImpact("impact").notNull(),
+    /** Where it happens: everywhere, one country, or one city (see src/core/places.ts). */
+    reach: problemReach("reach").notNull().default("everywhere"),
+    /** ISO country code: the country itself (reach "country") or the place's country (reach "place"). */
+    country: text("country"),
+    /** A place id from src/core/places.ts (reach "place" only). Cities, never exact addresses. */
+    place: text("place"),
     // Millisecond precision so feed cursors (JS Dates) match rows exactly.
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
@@ -127,6 +145,8 @@ export const clans = pgTable("clans", {
   name: text("name").notNull(),
   description: text("description").notNull().default(""),
   avatarUrl: text("avatar_url"),
+  /** Set when the Owner uploaded the avatar (bytes in storage); avatar_url then points at our route. */
+  avatarStorageKey: text("avatar_storage_key"),
   ownerId: uuid("owner_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
@@ -191,6 +211,8 @@ export const messages = pgTable(
     authorId: uuid("author_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
@@ -248,6 +270,8 @@ export const comments = pgTable(
     authorId: uuid("author_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
     editedAt: timestamp("edited_at", { withTimezone: true, precision: 3 }),
@@ -315,3 +339,312 @@ export const problemAttachments = pgTable(
   },
   (t) => [index("problem_attachments_problem_idx").on(t.problemId, t.createdAt)],
 ).enableRLS();
+
+/** Length of every stored embedding. Providers must return vectors of exactly this size. */
+export const EMBEDDING_DIMENSIONS = 1024;
+
+/**
+ * One meaning-vector per Problem (pgvector), for related Problems, duplicate warnings and search.
+ * `model` names the provider that made it: vectors from different models are never compared.
+ */
+export const problemEmbeddings = pgTable(
+  "problem_embeddings",
+  {
+    problemId: uuid("problem_id")
+      .primaryKey()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    model: text("model").notNull(),
+    embedding: vector("embedding", { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("problem_embeddings_hnsw_idx").using("hnsw", t.embedding.op("vector_cosine_ops"))],
+).enableRLS();
+
+/** Who follows whom. Following someone brings their Problems into your For-you feed. */
+export const userFollows = pgTable(
+  "user_follows",
+  {
+    followerId: uuid("follower_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    followeeId: uuid("followee_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.followerId, t.followeeId] }),
+    index("user_follows_followee_idx").on(t.followeeId),
+    check("user_follows_not_self", sql`${t.followerId} <> ${t.followeeId}`),
+  ],
+).enableRLS();
+
+/** Tags a person follows. Problems with these tags rank higher in their For-you feed. */
+export const tagFollows = pgTable(
+  "tag_follows",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.tagId] }), index("tag_follows_tag_idx").on(t.tagId)],
+).enableRLS();
+
+/**
+ * A finished fix someone proposes for a Problem. Proposing makes the author (or the Clan, when
+ * proposed on its behalf) a Survivor of that Problem. A Solved Problem still takes new Solutions.
+ */
+export const solutions = pgTable(
+  "solutions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    problemId: uuid("problem_id")
+      .notNull()
+      .references(() => problems.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Proposed on behalf of this Clan (the author was a member then). */
+    clanId: uuid("clan_id").references(() => clans.id, { onDelete: "set null" }),
+    body: text("body").notNull(),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
+    /** https links, at most a few. */
+    links: jsonb("links").$type<string[]>().notNull().default([]),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("solutions_problem_idx").on(t.problemId, t.createdAt), index("solutions_author_idx").on(t.authorId), index("solutions_clan_idx").on(t.clanId)],
+).enableRLS();
+
+/** "faced": the starrer faces the Problem (had a Contribution when starring); "normal": everyone else. */
+export const starKind = pgEnum("star_kind", ["faced", "normal"]);
+
+/** One star per person per Solution. Its kind is fixed when given. */
+export const solutionStars = pgTable(
+  "solution_stars",
+  {
+    solutionId: uuid("solution_id")
+      .notNull()
+      .references(() => solutions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    kind: starKind("kind").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.solutionId, t.userId] }), index("solution_stars_user_idx").on(t.userId)],
+).enableRLS();
+
+/** Files attached to a Solution by its author. Bytes in storage under `storage_key`. */
+export const solutionFiles = pgTable(
+  "solution_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    solutionId: uuid("solution_id")
+      .notNull()
+      .references(() => solutions.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    storageKey: text("storage_key").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("solution_files_solution_idx").on(t.solutionId, t.createdAt)],
+).enableRLS();
+
+/**
+ * In-app notifications, one row per recipient. `type` is a key from core/notifications.ts, so new
+ * features add types without changing this table, the bell or the list.
+ */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    actorId: uuid("actor_id").references(() => users.id, { onDelete: "set null" }),
+    /** One line saying what happened, written when it happened. */
+    text: text("text").notNull(),
+    /** Where clicking it goes. */
+    href: text("href").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true, precision: 3 }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("notifications_user_recent_idx").on(t.userId, t.createdAt.desc())],
+).enableRLS();
+
+/** Types a person switched off. A missing row means on. */
+export const notificationMutes = pgTable(
+  "notification_mutes",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.type] })],
+).enableRLS();
+
+export const huntStatus = pgEnum("hunt_status", ["open", "assigned", "submitted", "completed"]);
+
+/**
+ * Treasure Hunt: paid work posted by a verified account, like a freelance job. Separate from
+ * Problems: no "I face this too", never in the normal feeds, not counted for validation. The
+ * reward is shown only; payment happens outside the platform and no payment data is stored.
+ */
+export const preciousProblems = pgTable(
+  "precious_problems",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    posterId: uuid("poster_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    rewardAmount: integer("reward_amount").notNull(),
+    rewardCurrency: text("reward_currency").notNull(),
+    links: jsonb("links").$type<string[]>().notNull().default([]),
+    /** Set when an admin hides it after a report: it disappears from every list and page. */
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, precision: 3 }),
+    status: huntStatus("status").notNull().default("open"),
+    /** The one application the work is assigned to (status assigned, submitted or completed). */
+    assignedApplicationId: uuid("assigned_application_id"),
+    deadline: timestamp("deadline", { withTimezone: true, precision: 3 }),
+    completedAt: timestamp("completed_at", { withTimezone: true, precision: 3 }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("precious_problems_status_idx").on(t.status, t.createdAt.desc())],
+).enableRLS();
+
+/** One application per person per Precious Problem, for themselves or for a Clan they are in. */
+export const huntApplications = pgTable(
+  "hunt_applications",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    preciousId: uuid("precious_id")
+      .notNull()
+      .references(() => preciousProblems.id, { onDelete: "cascade" }),
+    applicantId: uuid("applicant_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clanId: uuid("clan_id").references(() => clans.id, { onDelete: "set null" }),
+    pitch: text("pitch").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("hunt_applications_one_each_idx").on(t.preciousId, t.applicantId)],
+).enableRLS();
+
+export const huntDecision = pgEnum("hunt_decision", ["pending", "accepted", "sent_back"]);
+
+/** Work handed in by the assignee. The poster alone accepts it or sends it back. */
+export const huntSubmissions = pgTable(
+  "hunt_submissions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    preciousId: uuid("precious_id")
+      .notNull()
+      .references(() => preciousProblems.id, { onDelete: "cascade" }),
+    applicationId: uuid("application_id")
+      .notNull()
+      .references(() => huntApplications.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    links: jsonb("links").$type<string[]>().notNull().default([]),
+    decision: huntDecision("decision").notNull().default("pending"),
+    /** The poster's note when sending work back. */
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("hunt_submissions_precious_idx").on(t.preciousId, t.createdAt)],
+).enableRLS();
+
+/** Community stars on submitted work: a public quality signal that decides nothing. */
+export const huntSubmissionStars = pgTable(
+  "hunt_submission_stars",
+  {
+    submissionId: uuid("submission_id")
+      .notNull()
+      .references(() => huntSubmissions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.submissionId, t.userId] })],
+).enableRLS();
+
+export const reportTarget = pgEnum("report_target", ["problem", "solution", "comment", "message", "precious", "user"]);
+export const reportSource = pgEnum("report_source", ["user", "ai"]);
+export const reportStatus = pgEnum("report_status", ["open", "resolved"]);
+
+/**
+ * The moderation queue: reports from people and flags from the AI check. Nothing is removed
+ * automatically; an admin resolves each one (hide, warn, suspend, remove verification, or dismiss).
+ */
+export const reports = pgTable(
+  "reports",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    targetType: reportTarget("target_type").notNull(),
+    targetId: uuid("target_id").notNull(),
+    /** Who reported it; null for AI flags. */
+    reporterId: uuid("reporter_id").references(() => users.id, { onDelete: "set null" }),
+    source: reportSource("source").notNull().default("user"),
+    reason: text("reason").notNull(),
+    status: reportStatus("status").notNull().default("open"),
+    /** What the admin did, in words ("Hidden", "Warned the author", "Dismissed"…). */
+    resolution: text("resolution"),
+    resolvedBy: uuid("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true, precision: 3 }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("reports_open_idx").on(t.status, t.createdAt), index("reports_target_idx").on(t.targetType, t.targetId)],
+).enableRLS();
+
+/** Warnings an admin gave a person. */
+export const userWarnings = pgTable(
+  "user_warnings",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    adminId: uuid("admin_id").references(() => users.id, { onDelete: "set null" }),
+    message: text("message").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("user_warnings_user_idx").on(t.userId)],
+).enableRLS();
+
+/** Files a poster attaches to a Precious Problem. Bytes in storage under `storage_key`. */
+export const huntFiles = pgTable(
+  "hunt_files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    preciousId: uuid("precious_id")
+      .notNull()
+      .references(() => preciousProblems.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    contentType: text("content_type").notNull(),
+    size: integer("size").notNull(),
+    storageKey: text("storage_key").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [index("hunt_files_precious_idx").on(t.preciousId, t.createdAt)],
+).enableRLS();
+
+/**
+ * Private testing: when the app runs invite-only (PRIVATE_BETA=1), only these emails (and
+ * admins) can sign in. Admins manage the list in /admin.
+ */
+export const invites = pgTable("invites", {
+  email: text("email").primaryKey(),
+  invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+}).enableRLS();

@@ -5,7 +5,7 @@ import { signInTo } from "./helpers";
 // Edge cases of the thresholds live in the core tests (src/core/validation.test.ts).
 // This walks the real journey once with the default settings: 10 people, 3 of them writing.
 test("a Problem that 10 people face, 3 with written experiences, is Validated", async ({ page }, testInfo) => {
-  test.slow(); // eleven sign-ins
+  test.setTimeout(180_000); // eleven sign-ins, each loading full pages
   const run = testInfo.project.name;
   const title = `Pothole outside the school gate (${run})`;
 

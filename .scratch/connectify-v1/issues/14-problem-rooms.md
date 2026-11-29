@@ -23,3 +23,5 @@ Spec: `.scratch/connectify-v1/spec.md`
 - Problem status is derived in `loadProblemViews`: `being_solved` if any Room exists for it, else `open`. Shown as a badge on cards and the Problem page. A later ticket adds `solved`.
 - Opening a Room records `room_opened` activity; `trending_weight_room_opened = 2` was added to settings (seeded by migration). The Trending ranking itself was untouched, as ticket 11 promised.
 - Tests: `src/core/rooms.test.ts` (Owner-only, one per pair, status flip, Clans working on it, Trending) and the journey in `e2e/rooms.spec.ts` (open a Room from the Problem page, see "Being solved" and the Clan's name, chat live).
+
+- Added later: a Problem Room offers "Propose a solution", which opens the Problem with that Clan pre-picked in the solution form (ticket 17, `room-shell.tsx`).
