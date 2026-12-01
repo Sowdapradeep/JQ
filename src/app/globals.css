@@ -34,13 +34,13 @@
   --destructive: #d92d20;
   --destructive-foreground: #ffffff;
 
-  --brand: #ef572b; /* vermilion */
+  --brand: #cf4316; /* vermilion, deep enough for white text (4.7:1) */
   --brand-foreground: #ffffff;
   --signal: #ffd60a; /* yellow arrows */
   --signal-foreground: #121110;
   --glow: #7c5cff; /* universe violet */
 
-  --success: #12805c;
+  --success: #0f7352;
   --success-soft: #dcf3e8;
   --warning: #b45309;
   --warning-soft: #fdf0d5;
@@ -75,7 +75,7 @@
   --destructive-foreground: #ffffff;
 
   --brand: #ff6a3d;
-  --brand-foreground: #ffffff;
+  --brand-foreground: #121110; /* dark text on the bright orange: 6.6:1 (white was 2.85:1) */
   --signal: #ffd60a;
   --signal-foreground: #121110;
   --glow: #8b6dff;
@@ -462,5 +462,17 @@ html[data-intro] .pop-in {
   .hero-recede,
   .scroll-tilt {
     animation: none !important;
+  }
+}
+
+/* A new item on the Pulse page slides in from above. */
+@keyframes pulse-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }

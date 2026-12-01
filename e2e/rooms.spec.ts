@@ -29,6 +29,8 @@ test("a Clan opens a Room for a Problem and two members chat in it live", async 
 
   await signInTo(page, `Arun ${run}`, clanPath);
   await page.getByRole("button", { name: "Request to join" }).click();
+  // Wait for the request to be saved before switching accounts, or the navigation cuts it off.
+  await expect(page.getByText("Request sent. The Owner will decide.")).toBeVisible();
   await signInTo(page, `Owner ${run}`, clanPath);
   await page.getByRole("list", { name: "Join requests" }).getByRole("button", { name: "Approve" }).click();
   await expect(page.getByRole("list", { name: "Members" }).getByText(`Arun ${run}`)).toBeVisible();

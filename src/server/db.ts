@@ -38,6 +38,14 @@ async function createDb(): Promise<Db> {
   if (!url) throw new Error("DATABASE_URL is not set. See docs/setup.md.");
   const { default: postgres } = await import("postgres");
   const { drizzle } = await import("drizzle-orm/postgres-js");
-  // prepare:false is required by Supabase's connection pooler.
-  return drizzle(postgres(url, { prepare: false }), { schema }) as unknown as Db;
+  // prepare:false is required by Supabase's connection pooler. The pooler hands out only a few
+  // server connections at a time (small plans); opening more than it has made pages hang (Day 6),
+  // so keep a small pool, free idle connections quickly, and fail fast instead of waiting forever.
+  const client = postgres(url, {
+    prepare: false,
+    max: Number(process.env.DB_POOL_MAX ?? 4),
+    idle_timeout: 20,
+    connect_timeout: 15,
+  });
+  return drizzle(client, { schema }) as unknown as Db;
 }

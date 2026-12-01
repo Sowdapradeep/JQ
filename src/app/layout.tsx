@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Epilogue, IBM_Plex_Mono, Instrument_Serif } from "next/font/google";
 import { SITE, siteUrl } from "@/features/shell/site";
-import { introInitScript, themeInitScript } from "@/features/shell/head-scripts";
+import { introInitScript, langInitScript, themeInitScript } from "@/features/shell/head-scripts";
 import { Preloader } from "@/features/landing/preloader";
 import { Toaster } from "@/ui/toaster";
+import { OfflineNotice } from "@/features/shell/offline-notice";
 import "./globals.css";
 
 // Reading text.
@@ -41,12 +42,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         <script dangerouslySetInnerHTML={{ __html: introInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: langInitScript }} />
       </head>
       <body className="min-h-full">
         <Preloader />
         {children}
         <div className="grain" aria-hidden="true" />
         <Toaster />
+        <OfflineNotice />
       </body>
     </html>
   );

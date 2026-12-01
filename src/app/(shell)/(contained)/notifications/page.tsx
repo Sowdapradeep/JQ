@@ -38,7 +38,7 @@ async function Inbox() {
           <ul aria-label="Notifications" className="mt-6 grid gap-2">
             {items.map((n) => (
               <li key={n.id}>
-                <Link href={n.href} className={cn("flex items-start gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-muted", !n.read && "bg-accent/60")}>
+                <Link href={`/notifications/open/${n.id}`} prefetch={false} className={cn("flex items-start gap-3 rounded-2xl px-4 py-3 transition-colors hover:bg-muted", !n.read && "bg-accent/60")}>
                   <span aria-hidden="true" className={cn("mt-2 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-brand")} />
                   <span>
                     <span className={cn("block", !n.read && "font-semibold")}>{n.text}</span>

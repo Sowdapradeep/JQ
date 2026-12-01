@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { listMessages, openRoom, postMessage, type MessageView } from "@/core/rooms";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
+import { communityChanged } from "@/server/cached";
 
 export type SendResult = { ok: true; message: MessageView } | { ok: false; error: string };
 
@@ -32,6 +33,7 @@ export type OpenRoomState = { error: string | null };
 
 /** From a Problem page: the Owner picks one of their Clans to work on it. */
 export async function openRoomAction(problemId: string, prev: OpenRoomState, formData: FormData): Promise<OpenRoomState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/problems/${problemId}`);
   const result = await openRoom(await getDb(), user.id, String(formData.get("clanId") ?? ""), problemId);
   if (result.ok) redirect(`/clans/${result.room.clanSlug}/rooms/${result.room.id}`);

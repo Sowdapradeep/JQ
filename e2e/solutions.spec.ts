@@ -32,5 +32,6 @@ test("someone proposes a solution, becomes a Survivor, and a person who faces th
   const solutions = page.getByRole("list", { name: "Solutions" });
   await solutions.getByRole("button", { name: "Star" }).click();
   await expect(solutions.getByRole("button", { name: "Starred" })).toBeVisible();
-  await expect(solutions.getByText("1 faced · 0 others")).toBeVisible();
+  // Progress toward Solved: 1 of the 3 stars needed from people who face it, none of the 15 from others.
+  await expect(solutions.getByText("Solved when: 1/3 people who face it · 0/15 others")).toBeVisible();
 });

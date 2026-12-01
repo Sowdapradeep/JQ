@@ -62,6 +62,19 @@ export default function MethodologyPage() {
         <Suspense fallback={<div className="h-[640px] animate-skeleton rounded-[28px] bg-muted" aria-hidden="true" />}>
           <Rules />
         </Suspense>
+        <section id="words" aria-labelledby="words-heading" className="mt-20 scroll-mt-24">
+          <h2 id="words-heading" className="display text-[clamp(2rem,3.6vw,3rem)] lowercase">
+            {copy.glossaryTitle}
+          </h2>
+          <dl className="mt-8 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+            {copy.glossary.map((g) => (
+              <div key={g.term} className="border-t border-foreground/15 pt-4">
+                <dt className="font-display text-lg font-bold">{g.term}</dt>
+                <dd className="mt-1 text-[15px] leading-relaxed text-muted-foreground">{g.meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       </PageBody>
     </>
   );

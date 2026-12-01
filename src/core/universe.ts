@@ -114,6 +114,9 @@ export type EarthProblem = {
   countryNum: string | null;
   /** "Everywhere", "India", or "Chennai, India". */
   where: string;
+  /** ISO country code and place id, as stored (for filters). */
+  countryCode: string | null;
+  placeId: string | null;
   /** Map position: the city for a place, the country's centre for a country, null for everywhere. */
   lat: number | null;
   lng: number | null;
@@ -154,6 +157,8 @@ export async function getEarthProblems(db: Db, options: { limit?: number } = {})
       reach: loc.reach,
       countryNum: loc.country?.num ?? null,
       where: locationLabel(loc),
+      countryCode: loc.country?.code ?? null,
+      placeId: loc.place?.id ?? null,
       lat: point?.lat ?? null,
       lng: point?.lng ?? null,
       tags: (tagsOf.get(r.id) ?? []).sort(),

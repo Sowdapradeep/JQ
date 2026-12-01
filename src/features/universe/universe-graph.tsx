@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { drawLook, LOOK_BACKGROUNDS, nodeColours, type UniverseLook } from "./graph-looks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -122,6 +123,7 @@ export function UniverseGraphView({
   graph,
   variant = "full",
   alwaysDark = false,
+  look = "e-universe",
   className,
 }: {
   graph: UniverseGraph;
@@ -132,6 +134,8 @@ export function UniverseGraphView({
   variant?: "full" | "embed" | "backdrop";
   /** Draw the dark palette even when the site is in light mode (the /universe page). */
   alwaysDark?: boolean;
+  /** How the network is drawn. "e-universe" is the original glowing cyan web. */
+  look?: UniverseLook;
   className?: string;
 }) {
   const router = useRouter();
@@ -147,8 +151,21 @@ export function UniverseGraphView({
   const hoverRef = useRef<SimNode | null>(null);
   const selectedRef = useRef<SimNode | null>(null);
   const frameRef = useRef(0);
-  /** Backdrop only: the slow spin of the whole galaxy, in radians. */
+  /** The slow spin of the whole galaxy, in radians (home backdrop and the /universe page). */
   const angleRef = useRef(0);
+  /** True while a node or the map is being dragged: the spin waits. */
+  const draggingRef = useRef(false);
+  /** Turns a point around the canvas centre by `sign` × the current angle. */
+  const turn = useCallback((x: number, y: number, sign: 1 | -1) => {
+    const a = angleRef.current * sign;
+    if (!a) return { x, y };
+    const { w, h } = sizeRef.current;
+    const cos = Math.cos(a);
+    const sin = Math.sin(a);
+    const dx = x - w / 2;
+    const dy = y - h / 2;
+    return { x: w / 2 + dx * cos - dy * sin, y: h / 2 + dx * sin + dy * cos };
+  }, []);
   const spritesRef = useRef(new Map<string, HTMLCanvasElement>());
 
   const [hovered, setHovered] = useState<SimNode | null>(null);
@@ -186,6 +203,8 @@ export function UniverseGraphView({
     return { nodes, links };
   }, [graph, hiddenKinds]);
 
+  const colours = useMemo(() => nodeColours(nodes, look), [nodes, look]);
+
   /** Label priority: hubs (tags, Clans) first, then by how connected a node is. */
   const labelOrder = useMemo(
     () =>
@@ -215,7 +234,8 @@ export function UniverseGraphView({
     const { w, h } = sizeRef.current;
     const dpr = window.devicePixelRatio || 1;
     const { x: vx, y: vy, k } = viewRef.current;
-    const p = palette;
+    // Other looks keep everything else and swap only the backdrop colours.
+    const p = look === "e-universe" || backdrop ? palette : { ...palette, ...LOOK_BACKGROUNDS[look] };
     const sprite = (kind: UniverseNodeKind) => {
       const key = p.glow[kind];
       let s = spritesRef.current.get(key);
@@ -253,6 +273,24 @@ export function UniverseGraphView({
       ctx.translate(-w / 2, -h / 2);
     }
     ctx.transform(k, 0, 0, k, vx, vy);
+
+    if (look !== "e-universe" && !backdrop) {
+      drawLook(ctx, {
+        look,
+        nodes,
+        links,
+        labelOrder,
+        colours,
+        focus,
+        view: { x: vx, y: vy, k },
+        size: { w, h, dpr },
+        time: performance.now() / 1000,
+        showLabels: true,
+        background: p.background,
+        toScreen: (x, y) => turn(x, y, 1),
+      });
+      return;
+    }
 
     // Edges: in dark mode additive, so dense bundles glow.
     ctx.globalCompositeOperation = p.blend;
@@ -320,8 +358,9 @@ export function UniverseGraphView({
       const fontPx = strong ? 15 : 13;
       ctx.font = `${strong ? 600 : 400} ${fontPx}px ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace`;
       const text = truncate(n.label, n === focus ? 64 : strong ? 28 : 24);
-      const sx = n.x! * k + vx + n.r * k + 5;
-      const sy = n.y! * k + vy;
+      const at = turn(n.x! * k + vx, n.y! * k + vy, 1);
+      const sx = at.x + n.r * k + 5;
+      const sy = at.y;
       const width = ctx.measureText(text).width;
       const box = { x0: sx - 3, y0: sy - fontPx / 2 - 2, x1: sx + width + 3, y1: sy + fontPx / 2 + 2 };
       if (box.x1 < 0 || box.x0 > w || box.y1 < 0 || box.y0 > h) continue;
@@ -338,7 +377,7 @@ export function UniverseGraphView({
       ctx.fillText(text, sx, sy);
     }
     ctx.globalAlpha = 1;
-  }, [backdrop, labelOrder, links, nodes, palette]);
+  }, [backdrop, colours, labelOrder, links, look, nodes, palette, turn]);
 
   const requestDraw = useCallback(() => {
     if (frameRef.current) return;
@@ -480,15 +519,20 @@ export function UniverseGraphView({
     };
   }, [nodes, links, fitView, requestDraw]);
 
+  // The galaxy turns slowly: behind the home hero, and on the /universe page in every look. On the
+  // page it waits while something is hovered, selected or dragged, so nothing moves under the mouse.
   useEffect(() => {
     const wrap = wrapRef.current;
-    if (!backdrop || !wrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const spins = backdrop || variant === "full";
+    if (!spins || !wrap || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let frame = 0;
     let last = 0;
     const spin = (now: number) => {
-      angleRef.current += Math.min(50, now - (last || now)) * 0.00004;
+      const paused = !backdrop && (!!hoverRef.current || !!selectedRef.current || draggingRef.current);
+      const dt = Math.min(50, now - (last || now));
       last = now;
-      draw();
+      if (!paused) angleRef.current += dt * (backdrop ? 0.00004 : 0.00003);
+      if (!paused || look === "synapse") draw(); // Synapse's pulses keep moving even while paused
       frame = requestAnimationFrame(spin);
     };
     // Only spend frames while the hero is actually visible.
@@ -502,7 +546,19 @@ export function UniverseGraphView({
       io.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [backdrop, draw]);
+  }, [backdrop, variant, look, draw]);
+
+  // Synapse without the spin (embedded preview): its pulses still need a frame loop.
+  useEffect(() => {
+    if (look !== "synapse" || backdrop || variant === "full" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame = 0;
+    const loop = () => {
+      draw();
+      frame = requestAnimationFrame(loop);
+    };
+    frame = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(frame);
+  }, [look, backdrop, variant, draw]);
 
   /* ----------------------------------------------------------------------- sizing */
 
@@ -537,7 +593,8 @@ export function UniverseGraphView({
     const toWorld = (clientX: number, clientY: number) => {
       const rect = canvas.getBoundingClientRect();
       const v = viewRef.current;
-      return { x: (clientX - rect.left - v.x) / v.k, y: (clientY - rect.top - v.y) / v.k };
+      const p = turn(clientX - rect.left, clientY - rect.top, -1);
+      return { x: (p.x - v.x) / v.k, y: (p.y - v.y) / v.k };
     };
     const hitTest = (clientX: number, clientY: number): SimNode | null => {
       const pt = toWorld(clientX, clientY);
@@ -561,6 +618,7 @@ export function UniverseGraphView({
       canvas.setPointerCapture(e.pointerId);
       const v = viewRef.current;
       drag = { kind: node ? "node" : "pan", node: node ?? undefined, startX: e.clientX, startY: e.clientY, moved: false, vx: v.x, vy: v.y };
+      draggingRef.current = true;
       if (node) {
         node.fx = node.x;
         node.fy = node.y;
@@ -582,7 +640,11 @@ export function UniverseGraphView({
       if (Math.hypot(dx, dy) > 3) drag.moved = true;
       if (drag.kind === "pan") {
         canvas.style.cursor = "grabbing";
-        viewRef.current = { ...viewRef.current, x: drag.vx + dx, y: drag.vy + dy };
+        // The map is turned, so turn the drag back before moving the view: it follows the hand.
+        const a = -angleRef.current;
+        const pdx = dx * Math.cos(a) - dy * Math.sin(a);
+        const pdy = dx * Math.sin(a) + dy * Math.cos(a);
+        viewRef.current = { ...viewRef.current, x: drag.vx + pdx, y: drag.vy + pdy };
         requestDraw();
       } else if (drag.node && drag.moved) {
         const pt = toWorld(e.clientX, e.clientY);
@@ -600,6 +662,7 @@ export function UniverseGraphView({
         simRef.current?.alphaTarget(0);
       }
       canvas.style.cursor = "grab";
+      draggingRef.current = false;
       if (wasClick && variant !== "backdrop") {
         const node = hitTest(e.clientX, e.clientY);
         if (!node) {
@@ -628,8 +691,7 @@ export function UniverseGraphView({
       if (variant !== "full" && !e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const rect = canvas.getBoundingClientRect();
-      const mx = e.clientX - rect.left;
-      const my = e.clientY - rect.top;
+      const { x: mx, y: my } = turn(e.clientX - rect.left, e.clientY - rect.top, -1);
       const v = viewRef.current;
       const k = Math.min(8, Math.max(0.1, v.k * Math.exp(-e.deltaY * 0.0015)));
       viewRef.current = { k, x: mx - ((mx - v.x) / v.k) * k, y: my - ((my - v.y) / v.k) * k };
@@ -648,7 +710,7 @@ export function UniverseGraphView({
       canvas.removeEventListener("pointerleave", onLeave);
       canvas.removeEventListener("wheel", onWheel);
     };
-  }, [nodes, requestDraw, router, variant]);
+  }, [nodes, requestDraw, router, variant, turn]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

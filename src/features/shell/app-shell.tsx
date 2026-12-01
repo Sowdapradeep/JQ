@@ -10,6 +10,7 @@ import { NotificationBell } from "./notification-bell";
 import { ThemeToggle } from "./theme-toggle";
 import { UserMenu, UserMenuFallback } from "./user-menu";
 import { Wordmark } from "./wordmark";
+import { LanguageSelect, LanguageSwitcher, T } from "@/i18n/t";
 
 /** Keyboard users can jump straight past the navigation. */
 export function SkipLink() {
@@ -40,6 +41,9 @@ export function SiteNav() {
           <CommandPalette />
           <NotificationBell />
           <span className="hidden sm:inline-flex">
+            <LanguageSelect />
+          </span>
+          <span className="hidden sm:inline-flex">
             <ThemeToggle />
           </span>
           <Suspense fallback={<UserMenuFallback />}>
@@ -47,7 +51,7 @@ export function SiteNav() {
           </Suspense>
           <Button asChild size="sm" className="ml-1 hidden h-10 px-4 sm:inline-flex">
             <Link href="/problems/new">
-              <PlusIcon /> Post a problem
+              <PlusIcon /> <T>Post a problem</T>
             </Link>
           </Button>
           <Button asChild size="icon" className="ml-0.5 sm:hidden" aria-label="Post a problem">
@@ -86,7 +90,10 @@ export function SiteFooter() {
           </nav>
         ))}
       </div>
-      <p className="mt-14 border-t border-white/10 pt-6 font-mono text-[11px] tracking-wider text-[#f4efe9]/40 uppercase">{footer.legal}</p>
+      <div className="mt-14 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6">
+        <p className="font-mono text-[11px] tracking-wider text-[#f4efe9]/60 uppercase">{footer.legal}</p>
+        <LanguageSwitcher onDark className="flex gap-1" />
+      </div>
     </footer>
   );
 }

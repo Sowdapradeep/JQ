@@ -30,6 +30,9 @@ export const facingText = (n: number) => `${people(n)} ${n === 1 ? "faces" : "fa
 // Dates are rendered on the server; show them in India time, where our users are.
 const dateFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" });
 export const formatDate = (d: Date) => dateFormat.format(d);
+const dateTimeFormat = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" });
+/** "29 Nov 2026, 10:12 pm" in India time. */
+export const formatDateTime = (d: Date) => dateTimeFormat.format(d);
 
 /** "just now", "5m ago", "3h ago", "2d ago"; older than a week falls back to the date. */
 export function formatAgo(d: Date, now: Date = new Date()) {

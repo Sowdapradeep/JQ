@@ -1,10 +1,10 @@
-import { and, desc, eq, inArray, isNull, lt, or, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
 import { schema, type Db } from "./db";
-import { FREQUENCIES, IMPACTS, LIMITS, type Frequency, type Impact } from "./problem-rules";
+import { FREQUENCIES, IMPACTS, LIMITS, POSTING_LIMIT, type Frequency, type Impact } from "./problem-rules";
 import { getSettings, type Settings } from "./settings";
 import { facingCounts, validatedProblemIds } from "./validation";
 import { isUuid } from "./ids";
-import { checkLocation, toLocation, type ProblemLocation } from "./places";
+import { checkLocation, toLocation, type Area, type ProblemLocation } from "./places";
 import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 import { solvedProblemIds } from "./solutions";
 
@@ -115,6 +115,30 @@ function validate(input: ProblemInput): { ok: true; value: CleanInput } | { ok: 
   };
 }
 
+/** The id of this person's problem with the same title from the last 10 minutes, if any. */
+async function recentSamePost(db: Db | Tx, authorId: string, title: string): Promise<string | null> {
+  const [row] = await db
+    .select({ id: schema.problems.id })
+    .from(schema.problems)
+    .where(
+      and(
+        eq(schema.problems.authorId, authorId),
+        sql`lower(${schema.problems.title}) = lower(${title})`,
+        gt(schema.problems.createdAt, sql`now() - interval '10 minutes'`),
+      ),
+    )
+    .limit(1);
+  return row?.id ?? null;
+}
+
+async function postedInLastHour(db: Db, authorId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(schema.problems)
+    .where(and(eq(schema.problems.authorId, authorId), gt(schema.problems.createdAt, sql`now() - interval '1 hour'`)));
+  return Number(row?.n ?? 0);
+}
+
 /** Find or create each tag name; returns their ids. */
 async function upsertTags(tx: Tx, names: string[]): Promise<string[]> {
   if (names.length === 0) return [];
@@ -131,7 +155,16 @@ export async function createProblem(db: Db, authorId: string, raw: ProblemInput)
   const checked = validate(raw);
   if (!checked.ok) return checked;
   const input = checked.value;
+  // Pressing Post again on a slow connection must not create a second copy (Day 5-6: Diya, Imran).
+  const again = await recentSamePost(db, authorId, input.title);
+  if (again) return { ok: true, problem: (await getProblem(db, again))! };
+  if (await postedInLastHour(db, authorId) >= POSTING_LIMIT.perHour)
+    return { ok: false, errors: { form: `You can post up to ${POSTING_LIMIT.perHour} problems an hour. Please try again a little later.` } };
   const id = await db.transaction(async (tx) => {
+    // One post at a time per person, so two quick presses cannot both pass the check above.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${authorId}))`);
+    const dup = await recentSamePost(tx, authorId, input.title);
+    if (dup) return dup;
     const [row] = await tx
       .insert(schema.problems)
       .values({
@@ -250,7 +283,15 @@ function decodeCursor(raw: string | null | undefined): Cursor | null {
 export const FEED_PAGE_SIZE = 20;
 
 export type FeedPage = { problems: ProblemView[]; nextCursor: string | null };
-type PageOptions = { limit?: number; cursor?: string | null };
+type PageOptions = { limit?: number; cursor?: string | null; area?: Area };
+
+/** Problems that affect people in an area (see Area in places.ts); undefined means anywhere. */
+export function areaCondition(area: Area | undefined): SQL | undefined {
+  const p = schema.problems;
+  if (!area || area.kind === "anywhere") return undefined;
+  if (area.kind === "country") return eq(p.country, area.country.code);
+  return or(eq(p.place, area.place.id), and(eq(p.reach, "country"), eq(p.country, area.country.code)));
+}
 
 /** Problems newest first, one page at a time. A missing or broken cursor starts from the newest. */
 export async function listLatestProblems(db: Db, options: PageOptions = {}): Promise<FeedPage> {
@@ -272,7 +313,7 @@ export async function listValidatedProblems(
 
 async function newestFirst(
   db: Db,
-  { limit = FEED_PAGE_SIZE, cursor }: PageOptions,
+  { limit = FEED_PAGE_SIZE, cursor, area }: PageOptions,
   settings?: Settings,
   filter?: SQL,
 ): Promise<FeedPage> {
@@ -284,6 +325,7 @@ async function newestFirst(
     .where(
       and(
         filter,
+        areaCondition(area),
         after ? or(lt(p.createdAt, after.createdAt), and(eq(p.createdAt, after.createdAt), lt(p.id, after.id))) : undefined,
       ),
     )

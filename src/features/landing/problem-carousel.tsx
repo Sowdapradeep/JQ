@@ -7,7 +7,7 @@ import type { ProblemView } from "@/core/problems";
 import { cn } from "@/ui/cn";
 
 const TONES = [
-  "bg-brand text-white",
+  "bg-brand text-brand-foreground",
   "bg-glow text-white",
   "bg-signal text-[#121110]",
   "bg-[#121110] text-[#f4efe9] dark:bg-[#f4efe9] dark:text-[#121110]",

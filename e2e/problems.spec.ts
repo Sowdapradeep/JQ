@@ -26,7 +26,10 @@ test("post a Problem, see it in Latest, and only the author can edit or delete i
   await page.getByRole("button", { name: "Post problem" }).click();
 
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
-  await expect(page.getByText("#transport")).toBeVisible();
+  // Only what's on screen: Next.js keeps the previous page (Latest, already refreshed) hidden for Back.
+  await expect(page.getByText("#transport").filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Your problem is live.")).toBeVisible();
+  await expect(page).toHaveURL(/\/problems\/[0-9a-f-]+$/); // the "just posted" marker leaves the address
   const problemUrl = page.url();
 
   await page.goto("/");

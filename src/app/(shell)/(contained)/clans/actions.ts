@@ -16,8 +16,10 @@ import {
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 import type { FormState } from "../problems/actions";
+import { communityChanged } from "@/server/cached";
 
 export async function createClanAction(prev: FormState, formData: FormData): Promise<FormState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser("/clans/new");
   const get = (k: string) => String(formData.get(k) ?? "");
   const values = { name: get("name"), description: get("description"), avatarUrl: get("avatarUrl") };
@@ -44,26 +46,31 @@ async function finish(result: ClanActionResult): Promise<MembershipState> {
 }
 
 export async function requestToJoinAction(clanId: string, slug: string): Promise<MembershipState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/clans/${slug}`);
   return finish(await requestToJoin(await getDb(), user.id, clanId));
 }
 
 export async function leaveClanAction(clanId: string, slug: string): Promise<MembershipState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/clans/${slug}`);
   return finish(await leaveClan(await getDb(), user.id, clanId));
 }
 
 export async function approveJoinAction(clanId: string, slug: string, userId: string): Promise<MembershipState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/clans/${slug}`);
   return finish(await approveJoin(await getDb(), user.id, clanId, userId));
 }
 
 export async function rejectJoinAction(clanId: string, slug: string, userId: string): Promise<MembershipState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/clans/${slug}`);
   return finish(await rejectJoin(await getDb(), user.id, clanId, userId));
 }
 
 export async function removeMemberAction(clanId: string, slug: string, userId: string): Promise<MembershipState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/clans/${slug}`);
   return finish(await removeMember(await getDb(), user.id, clanId, userId));
 }

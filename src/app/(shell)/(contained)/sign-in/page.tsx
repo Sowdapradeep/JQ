@@ -1,11 +1,15 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { pages } from "@/config/pages";
 import { PageHero } from "@/features/page/page-hero";
+import { redirect } from "next/navigation";
+import { getSignedInUser } from "@/server/auth";
 import { safeNextPath, testAuthEnabled } from "@/server/auth-config";
 import { buttonVariants } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { Input } from "@/ui/input";
+import { GitHubIcon, GoogleIcon } from "@/features/auth/provider-icons";
 import { signInWith } from "./actions";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -17,13 +21,15 @@ const ERRORS: Record<string, string> = {
   not_invited: "Connectify is in a private test right now. Ask the team for an invite, then sign in with that email.",
 };
 
-const oauthButton = cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full justify-center bg-card");
+const oauthButton = cn(buttonVariants({ variant: "outline", size: "lg" }), "w-full justify-center gap-3 bg-card [&_svg]:size-5");
 
 /** Reads ?error and ?next (request-time data, so it streams inside Suspense). */
 async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-in">["searchParams"] }) {
   const { error, next: rawNext } = await searchParams;
   const message = typeof error === "string" ? ERRORS[error] : undefined;
   const next = safeNextPath(typeof rawNext === "string" ? rawNext : null);
+  // Already signed in (e.g. back from GitHub, or an old tab): go where they were heading.
+  if (!error && (await getSignedInUser())) redirect(next);
 
   return (
     <div className="grid gap-5">
@@ -34,12 +40,22 @@ async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-
       )}
       <div className="grid gap-2.5">
         <form action={signInWith.bind(null, "google", next)}>
-          <button className={oauthButton}>Continue with Google</button>
+          <button className={oauthButton}>
+            <GoogleIcon /> Continue with Google
+          </button>
         </form>
         <form action={signInWith.bind(null, "github", next)}>
-          <button className={oauthButton}>Continue with GitHub</button>
+          <button className={oauthButton}>
+            <GitHubIcon /> Continue with GitHub
+          </button>
         </form>
       </div>
+      <p className="text-sm leading-relaxed text-muted-foreground">
+        Connectify is for people aged 13 and over. Under 18? Use it with a parent’s or teacher’s knowledge, and never share
+        personal details. By continuing you agree to the{" "}
+        <Link href="/terms" className="underline underline-offset-4">Terms</Link> and{" "}
+        <Link href="/privacy" className="underline underline-offset-4">Privacy</Link> notes.
+      </p>
 
       {testAuthEnabled() && (
         <form action="/auth/test-sign-in" method="post" className="grid gap-2.5 border-t border-foreground/10 pt-5">

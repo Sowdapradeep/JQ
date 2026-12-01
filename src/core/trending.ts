@@ -1,6 +1,7 @@
-import { and, desc, eq, gt, isNull, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { schema, type Db } from "./db";
-import { loadProblemViews, type ProblemView } from "./problems";
+import { areaCondition, loadProblemViews, type ProblemView } from "./problems";
+import type { Area } from "./places";
 import { getSettings, trendingWeights } from "./settings";
 
 /**
@@ -41,7 +42,7 @@ export async function removeActivity(db: Db, { problemId, kind, actorId = null }
 
 export async function listTrendingProblems(
   db: Db,
-  { now, limit = TRENDING_SIZE }: { now?: Date; limit?: number } = {},
+  { now, limit = TRENDING_SIZE, area }: { now?: Date; limit?: number; area?: Area } = {},
 ): Promise<ProblemView[]> {
   const settings = await getSettings(db);
   const windowMs = TRENDING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
@@ -58,7 +59,14 @@ export async function listTrendingProblems(
   const rows = await db
     .select({ problemId: activities.problemId, score })
     .from(activities)
-    .where(gt(activities.createdAt, since))
+    .where(
+      and(
+        gt(activities.createdAt, since),
+        area && area.kind !== "anywhere"
+          ? inArray(activities.problemId, db.select({ id: schema.problems.id }).from(schema.problems).where(areaCondition(area)))
+          : undefined,
+      ),
+    )
     .groupBy(activities.problemId)
     .having(sql`${score} > 0`)
     .orderBy(desc(score), desc(sql`max(${activities.createdAt})`), desc(activities.problemId))

@@ -1,4 +1,4 @@
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
 import { ownerCheck } from "./clan-access";
 import { AVATAR_LIMITS, CLAN_LIMITS } from "./clan-rules";
 import { schema, type Db } from "./db";
@@ -154,13 +154,23 @@ const activeCount = (db: Db) =>
     .as("counts");
 
 /** Every Clan, A to Z. */
-export async function listClans(db: Db): Promise<ClanSummary[]> {
+/**
+ * Every Clan, A–Z. With `query`, only Clans whose name or description contains any of its words
+ * (case-insensitive); Clans whose name contains the whole query come first.
+ */
+export async function listClans(db: Db, options: { query?: string } = {}): Promise<ClanSummary[]> {
   const counts = activeCount(db);
+  const query = (options.query ?? "").trim().replace(/\s+/g, " ").slice(0, 100);
+  // % and _ are wildcards in LIKE; escape them so they match themselves.
+  const like = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+  const words = query ? [...new Set(query.split(" "))].slice(0, 8) : [];
+  const match = words.length ? or(...words.flatMap((w) => [ilike(clans.name, like(w)), ilike(clans.description, like(w))])) : undefined;
   const rows = await db
     .select({ clan: clans, memberCount: counts.memberCount })
     .from(clans)
     .innerJoin(counts, eq(counts.clanId, clans.id))
-    .orderBy(asc(clans.name));
+    .where(match)
+    .orderBy(...(query ? [desc(sql`${clans.name} ilike ${like(query)}`)] : []), asc(clans.name));
   return rows.map((r) => ({ ...summaryOf(r.clan), memberCount: Number(r.memberCount) }));
 }
 

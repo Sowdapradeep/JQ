@@ -10,6 +10,7 @@ import { cn } from "@/ui/cn";
 import { isActive, PRIMARY_NAV, SECONDARY_NAV } from "./site";
 import { ThemeToggle } from "./theme-toggle";
 import { Wordmark } from "./wordmark";
+import { LanguageSwitcher, T } from "@/i18n/t";
 
 /**
  * The links inside the floating nav pill. The current URL is only known at request time, so the
@@ -42,7 +43,7 @@ function PillLinks({ pathname }: { pathname: string | null }) {
                 active ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              {item.short ?? item.label}
+              <T>{item.short ?? item.label}</T>
             </Link>
           </li>
         );
@@ -91,7 +92,7 @@ export function MobileNav() {
                     style={{ "--i": i } as React.CSSProperties}
                     className="group flex items-center justify-between py-1 font-display text-[clamp(2rem,8vw,3rem)] leading-none font-black tracking-tight lowercase transition-colors hover:text-[#ff6a3d]"
                   >
-                    {item.label}
+                    <T>{item.label}</T>
                     <ArrowUpRightIcon className="size-8 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
                   </Link>
                 </li>
@@ -105,13 +106,14 @@ export function MobileNav() {
                     onClick={close}
                     className="inline-flex rounded-full border border-white/15 px-4 py-2 text-sm text-[#f4efe9]/85 hover:bg-white/10"
                   >
-                    {item.label}
+                    <T>{item.label}</T>
                   </Link>
                 </li>
               ))}
             </ul>
           </nav>
-          <div className="mt-10 flex items-center justify-between border-t border-white/10 pt-6">
+          <LanguageSwitcher onDark className="mt-10 flex flex-wrap gap-1 border-t border-white/10 pt-6" />
+          <div className="mt-6 flex items-center justify-between border-t border-white/10 pt-6">
             <span className="font-mono text-[11px] tracking-[0.14em] text-[#f4efe9]/50 uppercase">Theme</span>
             <span className="text-white [&_button:hover]:bg-white/10">
               <ThemeToggle />

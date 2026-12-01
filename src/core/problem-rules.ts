@@ -19,3 +19,6 @@ export const LIMITS = {
 } as const;
 
 export const COMMENT_LIMITS = { body: { max: 2000 } } as const;
+
+/** Flood protection: at most this many new Problems per person in the last hour. */
+export const POSTING_LIMIT = { perHour: 10 } as const;

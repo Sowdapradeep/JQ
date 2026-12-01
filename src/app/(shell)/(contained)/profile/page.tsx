@@ -49,11 +49,17 @@ async function Profile() {
           </>
         }
         actions={
-          <form action="/auth/sign-out" method="post">
-            <button className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}>
-              <LogOutIcon aria-hidden="true" /> {copy.signOut}
-            </button>
-          </form>
+          <>
+            {/* My problems, the ones I face, my Clans and followers live on my public page. */}
+            <Link href={`/people/${user.id}`} className={buttonVariants({ variant: "signal" })}>
+              My problems and public profile
+            </Link>
+            <form action="/auth/sign-out" method="post">
+              <button className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}>
+                <LogOutIcon aria-hidden="true" /> {copy.signOut}
+              </button>
+            </form>
+          </>
         }
         aside={
           <div className="flex lg:justify-end">
@@ -72,7 +78,7 @@ async function Profile() {
             </Link>
           </div>
           <div className="mt-6 grid gap-6">
-            <PickList label="Skills" names={picks.skills.map((s) => s.name)} tone="bg-brand text-white" />
+            <PickList label="Skills" names={picks.skills.map((s) => s.name)} tone="bg-brand text-brand-foreground" />
             <PickList label="Interests" names={picks.interests.map((i) => i.name)} tone="bg-glow text-white" />
           </div>
         </Panel>

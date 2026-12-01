@@ -9,6 +9,7 @@ import { similarToDraft } from "@/core/similarity";
 import { embedProblemSafely, flagSafely, getEmbeddingProvider } from "@/server/ai";
 import { getSignedInUser, requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
+import { communityChanged } from "@/server/cached";
 
 /** What the form shows after a failed submit: the errors, plus what the person typed. */
 export type FormState = { errors: Record<string, string>; values: Record<string, string>; attempt: number };
@@ -39,6 +40,7 @@ function readForm(formData: FormData): { input: ProblemInput; values: Record<str
 }
 
 export async function createProblemAction(prev: FormState, formData: FormData): Promise<FormState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser("/problems/new");
   const { input, values } = readForm(formData);
   const db = await getDb();
@@ -47,10 +49,11 @@ export async function createProblemAction(prev: FormState, formData: FormData): 
   const id = result.problem.id;
   after(() => embedProblemSafely(db, id)); // related Problems; never delays the redirect
   after(() => flagSafely(db, "problem", id, [input.title, input.description, input.whoExperiences, input.workaround].join(" ")));
-  redirect(`/problems/${id}`);
+  redirect(`/problems/${id}?posted=1`);
 }
 
 export async function updateProblemAction(problemId: string, prev: FormState, formData: FormData): Promise<FormState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/problems/${problemId}/edit`);
   const { input, values } = readForm(formData);
   const db = await getDb();
@@ -62,6 +65,7 @@ export async function updateProblemAction(problemId: string, prev: FormState, fo
 }
 
 export async function deleteProblemAction(problemId: string): Promise<void> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/problems/${problemId}/edit`);
   await deleteProblem(await getDb(), user.id, problemId);
   redirect("/");
@@ -75,6 +79,7 @@ export async function contributeAction(
   prev: ContributionFormState,
   formData: FormData,
 ): Promise<ContributionFormState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/problems/${problemId}`);
   const experience = String(formData.get("experience") ?? "");
   const result = await contribute(await getDb(), user.id, problemId, { experience });
@@ -87,6 +92,7 @@ export async function contributeAction(
 }
 
 export async function withdrawContributionAction(problemId: string): Promise<void> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser(`/problems/${problemId}`);
   await withdrawContribution(await getDb(), user.id, problemId);
   refresh();

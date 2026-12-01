@@ -65,7 +65,7 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
               onDark
               following={following}
               toggle={setFollowUserAction.bind(null, person.id, here)}
-              labels={copy}
+              labels={{ follow: copy.follow, following: copy.following, unfollow: copy.unfollow }} // plain strings only: the copy also holds functions, which can't cross to the browser
             />
             </>
           ) : (
@@ -95,7 +95,7 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
             </h2>
             {picks.skills.length + picks.interests.length === 0 && <p className="text-sm text-muted-foreground">{pages.profile.none}</p>}
             <ul className="flex flex-wrap gap-2">
-              {[...picks.skills.map((s) => ({ ...s, tone: "bg-brand text-white" })), ...picks.interests.map((i) => ({ ...i, tone: "bg-accent text-accent-foreground" }))].map((p) => (
+              {[...picks.skills.map((s) => ({ ...s, tone: "bg-brand text-brand-foreground" })), ...picks.interests.map((i) => ({ ...i, tone: "bg-accent text-accent-foreground" }))].map((p) => (
                 <li key={p.id} className={cn("rounded-full px-3 py-1 text-sm font-medium", p.tone)}>
                   {p.name}
                 </li>

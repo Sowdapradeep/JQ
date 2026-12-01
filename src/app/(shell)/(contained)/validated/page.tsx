@@ -3,19 +3,22 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { ShieldCheckIcon } from "lucide-react";
 import { pages } from "@/config/pages";
-import { listValidatedProblems } from "@/core/problems";
 import { FeedLayout, FeedList, FeedSkeleton, FeedTabs } from "@/features/feed/feed";
 import { PageBody } from "@/features/page/page-body";
 import { PageHero } from "@/features/page/page-hero";
 import { people } from "@/features/problems/labels";
-import { getDb } from "@/server/db";
+import { cachedValidated } from "@/server/cached";
+import { readArea } from "@/server/area";
+import { areaValue } from "@/core/places";
+import { AreaBar, emptyIn } from "@/features/feed/area-bar";
 
 export const metadata: Metadata = { title: "Validated", description: pages.validated.description };
 
 async function ValidatedFeed({ searchParams }: { searchParams: PageProps<"/validated">["searchParams"] }) {
   await connection(); // per-request data; see the note on the Latest feed
   const { cursor } = await searchParams;
-  const page = await listValidatedProblems(await getDb(), { cursor: typeof cursor === "string" ? cursor : null });
+  const area = await readArea(searchParams);
+  const page = await cachedValidated(typeof cursor === "string" ? cursor : null, areaValue(area));
   const { validated_min_people: minPeople, validated_min_written: minWritten } = page.settings;
   return (
     <div className="grid gap-5">
@@ -26,7 +29,8 @@ async function ValidatedFeed({ searchParams }: { searchParams: PageProps<"/valid
           them sharing their experience.
         </p>
       </div>
-      <FeedList page={page} basePath="/validated" empty={pages.validated.empty} />
+      <AreaBar area={area} basePath="/validated" />
+      <FeedList page={page} basePath="/validated" empty={emptyIn(area, pages.validated.empty)} />
     </div>
   );
 }

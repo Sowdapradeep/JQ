@@ -7,8 +7,10 @@ import { addPickOption, removePickOption, type PickKind } from "@/core/admin";
 import { addInvite, removeInvite } from "@/core/invites";
 import { requireAdmin } from "@/server/auth";
 import { getDb } from "@/server/db";
+import { communityChanged } from "@/server/cached";
 
 export async function setVerifiedAction(userId: string, verified: boolean): Promise<void> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const admin = await requireAdmin("/admin");
   await setVerified(await getDb(), admin.id, userId, verified);
   refresh();
@@ -18,6 +20,7 @@ export type SettingFormState = { error: string | null; saved: boolean; value: st
 
 /** Saves one setting from its own small form. */
 export async function changeSettingAction(key: string, prev: SettingFormState, formData: FormData): Promise<SettingFormState> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const admin = await requireAdmin("/admin/settings");
   const raw = String(formData.get("value") ?? "").trim();
   const result = await changeSetting(await getDb(), admin.id, key, raw === "" ? NaN : Number(raw));
@@ -28,6 +31,7 @@ export async function changeSettingAction(key: string, prev: SettingFormState, f
 
 /** Resolves one report in the queue (hide, warn with a message, suspend, unverify or dismiss). */
 export async function resolveReportAction(reportId: string, action: ResolveAction, formData: FormData): Promise<void> {
+  communityChanged(); // public feeds and counts will show this change on the next load
   const admin = await requireAdmin("/admin/reports");
   await resolveReport(await getDb(), admin.id, reportId, action, String(formData.get("message") ?? ""));
   refresh();

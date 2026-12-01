@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createTestDb } from "./testing/test-db";
 import type { Db } from "./db";
 import { ensureUser, type User } from "./users";
-import { createProblem, getProblem, updateProblem, type ProblemInput } from "./problems";
+import { createProblem, getProblem, listLatestProblems, listValidatedProblems, updateProblem, type ProblemInput } from "./problems";
+import { listTrendingProblems } from "./trending";
+import { changeSetting, setRoleByEmailOrId } from "./admin";
 import { contribute } from "./contributions";
 import { getEarthProblems } from "./universe";
-import { COUNTRIES, PLACES, checkLocation, findCountry, locationLabel, toLocation } from "./places";
+import { COUNTRIES, PLACES, checkLocation, findCountry, locationLabel, parseArea, toLocation } from "./places";
 
 let db: Db;
 let close: () => Promise<void>;
@@ -109,5 +111,46 @@ describe("the Earth view", () => {
     });
     expect(byTitle.get("Aadhaar address change rejected")).toMatchObject({ reach: "country", where: "India", countryNum: "356", lat: 22 });
     expect(byTitle.get("Job scams on WhatsApp")).toMatchObject({ reach: "everywhere", where: "Everywhere", countryNum: null, lat: null });
+  });
+});
+
+describe("filtering feeds by place", () => {
+  const titles = (page: { problems: { title: string }[] }) => page.problems.map((p) => p.title).sort();
+
+  it("reads ?in= values: city ids, country codes, and anything else as anywhere", () => {
+    expect(parseArea("chennai")).toMatchObject({ kind: "place", place: { name: "Chennai" }, country: { code: "IN" } });
+    expect(parseArea("Chennai")).toMatchObject({ kind: "place" });
+    expect(parseArea("IN")).toMatchObject({ kind: "country", country: { name: "India" } });
+    expect(parseArea("in")).toEqual({ kind: "anywhere" }); // lowercase is a place id, and "in" isn't one
+    for (const v of ["", null, undefined, "atlantis", "ZZ", "<script>"]) expect(parseArea(v)).toEqual({ kind: "anywhere" });
+  });
+
+  it("a city shows its own problems and its country's; a country shows all of its own; anywhere shows all", async () => {
+    await createProblem(db, priya.id, { ...base, title: "Chennai buses late", reach: "place", place: "chennai" });
+    await createProblem(db, priya.id, { ...base, title: "Mumbai drains overflow", reach: "place", place: "mumbai" });
+    await createProblem(db, priya.id, { ...base, title: "Aadhaar address rejected", reach: "country", country: "IN" });
+    await createProblem(db, priya.id, { ...base, title: "Nairobi rents too high", reach: "place", place: "nairobi" });
+    await createProblem(db, priya.id, { ...base, title: "Job scams on WhatsApp" }); // everywhere
+
+    expect(titles(await listLatestProblems(db, { area: parseArea("chennai") }))).toEqual(["Aadhaar address rejected", "Chennai buses late"]);
+    expect(titles(await listLatestProblems(db, { area: parseArea("IN") }))).toEqual(["Aadhaar address rejected", "Chennai buses late", "Mumbai drains overflow"]);
+    expect(titles(await listLatestProblems(db, { area: parseArea("KE") }))).toEqual(["Nairobi rents too high"]);
+    expect(await listLatestProblems(db, { area: parseArea("") })).toMatchObject({ problems: expect.any(Array) });
+    expect((await listLatestProblems(db, { area: parseArea("") })).problems).toHaveLength(5);
+  });
+
+  it("works for Trending and Validated too", async () => {
+    const a = await createProblem(db, priya.id, { ...base, title: "Chennai buses late", reach: "place", place: "chennai" });
+    const b = await createProblem(db, priya.id, { ...base, title: "Nairobi rents too high", reach: "place", place: "nairobi" });
+    if (!a.ok || !b.ok) throw new Error("setup");
+    for (const id of [a.problem.id, b.problem.id]) await contribute(db, arun.id, id, { experience: "Happens to me every week." });
+    expect((await listTrendingProblems(db, { area: parseArea("chennai") })).map((p) => p.title)).toEqual(["Chennai buses late"]);
+    expect((await listTrendingProblems(db)).map((p) => p.title).sort()).toEqual(["Chennai buses late", "Nairobi rents too high"]);
+
+    const admin = await ensureUser(db, { authId: "test|admin-area", name: "Admin", email: "area-admin@example.com" });
+    await setRoleByEmailOrId(db, admin.id, "admin");
+    await changeSetting(db, admin.id, "validated_min_people", 1);
+    await changeSetting(db, admin.id, "validated_min_written", 1);
+    expect(titles(await listValidatedProblems(db, { area: parseArea("KE") }))).toEqual(["Nairobi rents too high"]);
   });
 });

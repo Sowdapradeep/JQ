@@ -15,7 +15,7 @@ export const BOARD_POLL_MS = 3000;
 const COLUMN_LABELS: Record<TaskStatus, string> = { todo: "To Do", doing: "Doing", done: "Done" };
 const COLUMN_ACCENTS: Record<TaskStatus, { container: string; dot: string; count: string }> = {
   todo: { container: "bg-muted/70", dot: "bg-muted-foreground", count: "bg-card text-muted-foreground" },
-  doing: { container: "bg-accent", dot: "bg-brand animate-pulse", count: "bg-brand text-white" },
+  doing: { container: "bg-accent", dot: "bg-brand animate-pulse", count: "bg-brand text-brand-foreground" },
   done: { container: "bg-success-soft", dot: "bg-success", count: "bg-success text-white" },
 };
 

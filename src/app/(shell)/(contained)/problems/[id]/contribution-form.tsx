@@ -6,6 +6,7 @@ import { LIMITS } from "@/core/problem-rules";
 import { buttonVariants } from "@/ui/button";
 import { Textarea } from "@/ui/input";
 import type { ContributionFormState } from "../actions";
+import { T } from "@/i18n/t";
 
 type Props = {
   contribute: (prev: ContributionFormState, formData: FormData) => Promise<ContributionFormState>;
@@ -22,15 +23,17 @@ export function ContributionForm({ contribute, withdraw, mine }: Props) {
   return (
     <div className="grid gap-4">
       {mine && (
-        <p className="inline-flex w-fit items-center gap-2 rounded-full bg-success-soft px-4 py-2 text-[15px] font-semibold text-success">
+        <p role="status" className="inline-flex w-fit items-center gap-2 rounded-full bg-success-soft px-4 py-2 text-[15px] font-semibold text-success">
           <CheckIcon className="size-4" aria-hidden="true" />
-          <span>You face this too.</span>
+          <span>
+            <T>You face this too.</T>
+          </span>
         </p>
       )}
       {/* React resets a form after its action runs; a new key re-creates it with the right text. */}
       <form key={`${state.attempt}:${mine?.experience ?? ""}`} action={formAction} className="grid gap-3" noValidate>
         <label htmlFor="experience" className="text-sm font-semibold">
-          Your experience (optional)
+          <T>Your experience (optional)</T>
         </label>
         <Textarea
           id="experience"
@@ -50,13 +53,15 @@ export function ContributionForm({ contribute, withdraw, mine }: Props) {
         <div>
           <button disabled={pending} className={buttonVariants({ variant: mine ? "default" : "brand", size: "lg" })}>
             <HandIcon aria-hidden="true" />
-            <span>{mine ? "Save experience" : "I face this too"}</span>
+            <span>
+              <T>{mine ? "Save experience" : "I face this too"}</T>
+            </span>
           </button>
         </div>
       </form>
       {mine && (
         <form action={withdraw}>
-          <button className={buttonVariants({ variant: "ghost", size: "sm" })}>Undo “I face this too”</button>
+          <button className={buttonVariants({ variant: "ghost", size: "sm" })}><T>Undo “I face this too”</T></button>
         </form>
       )}
     </div>

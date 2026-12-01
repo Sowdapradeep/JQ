@@ -107,7 +107,7 @@ export function Chat({ roomId, returnTo, initial, meId }: Props) {
                 <p
                   className={cn(
                     "inline-block rounded-[20px] px-4 py-2.5 text-left text-[15px] leading-relaxed break-words whitespace-pre-line",
-                    isMe ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-muted text-foreground",
+                    isMe ? "rounded-br-md bg-brand text-brand-foreground" : "rounded-bl-md bg-muted text-foreground",
                   )}
                 >
                   {m.body}

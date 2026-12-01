@@ -1,5 +1,6 @@
 "use client";
 
+import { T } from "@/i18n/t";
 import { useActionState, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRightIcon, FileTextIcon, PaperclipIcon, Trash2Icon } from "lucide-react";
@@ -46,7 +47,7 @@ function StarButton({ solution }: { solution: SolutionView }) {
   const copy = pages.problem;
   const [starred, setStarred] = useOptimistic(solution.myStar !== null);
   const [pending, start] = useTransition();
-  if (!solution.canStar) return <span className="font-mono text-[11px] text-muted-foreground">{copy.cantStar}</span>;
+  if (!solution.canStar) return <span className="font-mono text-[11px] text-muted-foreground"><T>{copy.cantStar}</T></span>;
   return (
     <button
       type="button"
@@ -61,13 +62,27 @@ function StarButton({ solution }: { solution: SolutionView }) {
       }
       className={cn(buttonVariants({ variant: starred ? "signal" : "outline", size: "sm" }))}
     >
-      {starred ? copy.starred : copy.star}
+      <T>{starred ? copy.starred : copy.star}</T>
     </button>
   );
 }
 
 /** One Solution: who proposed it (and for which Clan), the text, links and files, and its star. */
-export function SolutionCard({ solution, mine, signedIn }: { solution: SolutionView; mine: boolean; signedIn: boolean }) {
+export function SolutionCard({
+  solution,
+  mine,
+  signedIn,
+  iFace = false,
+  goal,
+}: {
+  solution: SolutionView;
+  mine: boolean;
+  signedIn: boolean;
+  /** The viewer said "I face this too": they are the ones who can say whether the fix works. */
+  iFace?: boolean;
+  /** Stars needed for Solved (from settings), shown as progress. */
+  goal?: { faced: number; normal: number };
+}) {
   const copy = pages.problem;
   const base = `/problems/${solution.problemId}/solutions/${solution.id}`;
   return (
@@ -89,18 +104,31 @@ export function SolutionCard({ solution, mine, signedIn }: { solution: SolutionV
                 solution.starred ? "bg-signal text-signal-foreground" : "bg-card text-muted-foreground",
               )}
             >
-              {solution.starred ? copy.starredSurvivor : copy.survivor}
+              <T>{solution.starred ? copy.starredSurvivor : copy.survivor}</T>
             </span>
           </div>
           <p className="mt-3 text-[15px] leading-relaxed break-words whitespace-pre-line">{solution.body}</p>
+          {iFace && !mine && solution.canStar && solution.myStar === null && (
+            <p className="mt-3 rounded-2xl bg-info-soft px-4 py-2.5 text-sm font-medium text-info">
+              <T>You face this problem: try this fix, then star it if it worked for you.</T>
+            </p>
+          )}
 
           {(solution.links.length > 0 || solution.files.length > 0) && (
             <ul className="mt-4 flex flex-wrap gap-2">
-              {solution.links.map((l) => (
+              {solution.links.map((l, i) => (
                 <li key={l}>
-                  <a href={l} target="_blank" rel="noopener nofollow" className="inline-flex max-w-72 items-center gap-1 truncate rounded-full bg-card px-3 py-1 text-sm text-foreground hover:text-brand">
-                    {new URL(l).hostname} <ArrowUpRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                  </a>
+                  {i === 0 ? (
+                    // The first link is usually the thing itself (an app, a site, a form): make trying it the obvious step.
+                    <a href={l} target="_blank" rel="noopener nofollow" className={cn(buttonVariants({ variant: "brand", size: "sm" }), "max-w-72")}>
+                      <T>Try it</T> <span className="truncate font-normal opacity-80">· {new URL(l).hostname}</span>
+                      <ArrowUpRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <a href={l} target="_blank" rel="noopener nofollow" className="inline-flex max-w-72 items-center gap-1 truncate rounded-full bg-card px-3 py-1 text-sm text-foreground hover:text-brand">
+                      {new URL(l).hostname} <ArrowUpRightIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                    </a>
+                  )}
                 </li>
               ))}
               {solution.files.map((f) => (
@@ -116,12 +144,26 @@ export function SolutionCard({ solution, mine, signedIn }: { solution: SolutionV
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {signedIn && <StarButton solution={solution} />}
             {signedIn && !mine && <ReportButton targetType="solution" targetId={solution.id} onDark={solution.starred} />}
-            <span className="font-mono text-[11px] opacity-70">{copy.stars(solution.stars.faced, solution.stars.normal)}</span>
+            {goal ? (
+              <span className="text-[13px] opacity-80">
+                {solution.starred ? (
+                  "Solved: enough people starred this fix."
+                ) : (
+                  <>
+                    <T>Solved when:</T> <span className={solution.stars.faced >= goal.faced ? "font-semibold" : undefined}>{solution.stars.faced >= goal.faced ? "✓ " : ""}{Math.min(solution.stars.faced, goal.faced)}/{goal.faced} people who face it</span>
+                    {" · "}
+                    <span className={solution.stars.normal >= goal.normal ? "font-semibold" : undefined}>{solution.stars.normal >= goal.normal ? "✓ " : ""}{Math.min(solution.stars.normal, goal.normal)}/{goal.normal} others</span>
+                  </>
+                )}
+              </span>
+            ) : (
+              <span className="font-mono text-[11px] opacity-70">{copy.stars(solution.stars.faced, solution.stars.normal)}</span>
+            )}
             {mine && (
               <span className="ml-auto flex flex-wrap items-center gap-2">
                 <form action={`${base}/files/upload`} method="post" encType="multipart/form-data" className="flex items-center gap-2">
                   <label className={cn(buttonVariants({ variant: "outline", size: "sm" }), "cursor-pointer")}>
-                    <PaperclipIcon aria-hidden="true" /> {copy.addFile}
+                    <PaperclipIcon aria-hidden="true" /> <T>{copy.addFile}</T>
                     <input
                       type="file"
                       name="file"
@@ -138,7 +180,7 @@ export function SolutionCard({ solution, mine, signedIn }: { solution: SolutionV
                   }}
                 >
                   <button className={buttonVariants({ variant: "ghost", size: "sm" })} aria-label={`${copy.deleteSolution} solution`}>
-                    <Trash2Icon aria-hidden="true" /> {copy.deleteSolution}
+                    <Trash2Icon aria-hidden="true" /> <T>{copy.deleteSolution}</T>
                   </button>
                 </form>
               </span>
@@ -184,9 +226,9 @@ export function SolutionForm({ problemId, clans, defaultClanId }: { problemId: s
     <form key={state.attempt} action={run} id="propose" className="grid scroll-mt-28 gap-4 border-t border-foreground/10 pt-6" noValidate>
       <div className="grid gap-2">
         <label htmlFor="solution-body" className="font-display text-xl font-black tracking-tight">
-          {copy.proposeTitle}
+          <T>{copy.proposeTitle}</T>
         </label>
-        <p className="text-sm text-muted-foreground">{copy.proposeHint}</p>
+        <p className="text-sm text-muted-foreground"><T>{copy.proposeHint}</T></p>
         <Textarea
           id="solution-body"
           name="body"
@@ -204,7 +246,7 @@ export function SolutionForm({ problemId, clans, defaultClanId }: { problemId: s
       <div className="grid gap-4 sm:grid-cols-[1fr_14rem]">
         <div className="grid gap-2">
           <label htmlFor="solution-links" className="text-sm font-semibold">
-            {copy.proposeLinks}
+            <T>{copy.proposeLinks}</T>
           </label>
           <Textarea id="solution-links" name="links" rows={2} className="min-h-16" defaultValue={state.values.links} aria-invalid={Boolean(e.links)} />
           {e.links && <p className="text-sm font-medium text-destructive">{e.links}</p>}
@@ -212,10 +254,10 @@ export function SolutionForm({ problemId, clans, defaultClanId }: { problemId: s
         {clans.length > 0 && (
           <div className="grid content-start gap-2">
             <label htmlFor="solution-clan" className="text-sm font-semibold">
-              {copy.proposeClan}
+              <T>{copy.proposeClan}</T>
             </label>
             <NativeSelect id="solution-clan" name="clanId" defaultValue={state.values.clanId}>
-              <option value="">{copy.proposeJustMe}</option>
+              <option value=""><T>{copy.proposeJustMe}</T></option>
               {clans.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
@@ -243,7 +285,7 @@ export function SolutionForm({ problemId, clans, defaultClanId }: { problemId: s
       </div>
       <div>
         <button disabled={pending || uploading} className={buttonVariants({ variant: "brand", size: "lg" })}>
-          {uploading ? "Uploading files…" : copy.proposeButton}
+          <T>{uploading ? "Uploading files…" : copy.proposeButton}</T>
         </button>
       </div>
     </form>

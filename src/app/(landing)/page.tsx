@@ -1,28 +1,28 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { landing } from "@/config/landing";
-import { listLatestProblems } from "@/core/problems";
-import { listTrendingProblems } from "@/core/trending";
-import { getUniverseGraph } from "@/core/universe";
 import { FeedHeader, FeedLayout, FeedList, FeedSkeleton } from "@/features/feed/feed";
 import { Faq, FinalCta, Hero, HowItWorks, IWantTo, Statement, TrendingRow, Trust } from "@/features/landing/home-sections";
 import { SITE, siteUrl } from "@/features/shell/site";
-import { getDb } from "@/server/db";
+import { cachedLatest, cachedTrending, cachedUniverseGraph } from "@/server/cached";
+import { readArea } from "@/server/area";
+import { areaValue } from "@/core/places";
+import { AreaBar, emptyIn } from "@/features/feed/area-bar";
 
 async function HeroWithUniverse() {
   await connection();
-  return <Hero graph={await getUniverseGraph(await getDb())} />;
+  return <Hero graph={await cachedUniverseGraph()} />;
 }
 
 async function Trending() {
   await connection();
-  const problems = await listTrendingProblems(await getDb());
+  const problems = await cachedTrending();
   return <TrendingRow problems={problems.slice(0, 10)} />;
 }
 
 async function StatementWithNumbers() {
   await connection();
-  return <Statement graph={await getUniverseGraph(await getDb())} />;
+  return <Statement graph={await cachedUniverseGraph()} />;
 }
 
 async function LatestFeed({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
@@ -30,8 +30,14 @@ async function LatestFeed({ searchParams }: { searchParams: PageProps<"/">["sear
   // without this Next.js tries to prerender the feed and reports "Date.now() while prerendering".
   await connection();
   const { cursor } = await searchParams;
-  const page = await listLatestProblems(await getDb(), { cursor: typeof cursor === "string" ? cursor : null });
-  return <FeedList page={page} basePath="/" empty={landing.latest.empty} />;
+  const area = await readArea(searchParams);
+  const page = await cachedLatest(typeof cursor === "string" ? cursor : null, areaValue(area));
+  return (
+    <>
+      <AreaBar area={area} basePath="/" />
+      <FeedList page={page} basePath="/" empty={emptyIn(area, landing.latest.empty)} />
+    </>
+  );
 }
 
 /** Search engines: who we are, the site, and the FAQ (eligible for rich results). */
@@ -72,7 +78,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
       <HowItWorks />
 
-      <div id="latest" className="mx-auto grid w-full max-w-6xl scroll-mt-24 gap-8 px-4 py-24 sm:px-6 lg:px-8">
+      <div id="latest" className="mx-auto grid w-full max-w-6xl scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-8 px-4 py-24 sm:px-6 lg:px-8">
         <FeedHeader current="latest" level={2} title={landing.latest.title} description={landing.latest.sub} />
         <FeedLayout>
           <Suspense fallback={<FeedSkeleton />}>

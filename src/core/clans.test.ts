@@ -174,6 +174,21 @@ describe("listing Clans", () => {
     expect((await clansOf(db, meena.id)).map((c) => [c.name, c.role])).toEqual([["Bus Fixers", "member"]]);
     expect((await clansOf(db, arun.id)).map((c) => [c.name, c.role])).toEqual([["Water Watchers", "owner"]]);
   });
+
+  it("searches by any word in the name or description, whole-name matches first", async () => {
+    await makeClan("Bus Fixers"); // description mentions "bus timings"
+    await createClan(db, arun.id, { name: "Water Watchers", description: "Tanker schedules for our street." });
+    await createClan(db, meena.id, { name: "Fix the Bus Stop", description: "Shelters and benches." });
+    await createClan(db, owner.id, { name: "100% Volunteers", description: "Anything that needs hands." });
+
+    const names = async (query: string) => (await listClans(db, { query })).map((c) => c.name);
+    expect(await names("water")).toEqual(["Water Watchers"]);
+    expect(await names("TANKER")).toEqual(["Water Watchers"]); // case-insensitive, matches the description
+    expect(await names("bus fixers")).toEqual(["Bus Fixers", "Fix the Bus Stop"]); // either word; full name first
+    expect(await names("submarine")).toEqual([]);
+    expect(await names("100%")).toEqual(["100% Volunteers"]); // % is matched literally, not as a wildcard
+    expect(await names("   ")).toHaveLength(4); // blank search lists everything
+  });
 });
 
 describe("Clan avatar upload", () => {

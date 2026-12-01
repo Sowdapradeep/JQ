@@ -7,6 +7,7 @@ import { Avatar } from "@/ui/avatar";
 import { Badge } from "@/ui/badge";
 import { cn } from "@/ui/cn";
 import { FREQUENCY_LABELS, IMPACT_LABELS, STATUS_LABELS, facingText, formatAgo, formatDate } from "./labels";
+import { T } from "@/i18n/t";
 
 export function TagList({ tags, className, tone = "light" }: { tags: string[]; className?: string; tone?: "light" | "dark" }) {
   return (
@@ -16,7 +17,7 @@ export function TagList({ tags, className, tone = "light" }: { tags: string[]; c
           <Link
             href={`/tags/${t}`}
             className={cn(
-              "inline-flex rounded-full px-2.5 py-1 font-mono text-[11px] font-medium transition-colors",
+              "inline-flex min-h-7 items-center rounded-full px-3 py-1 font-mono text-[12.5px] font-medium transition-colors",
               tone === "light" ? "bg-muted text-muted-foreground hover:bg-accent hover:text-accent-foreground" : "border border-current/20 bg-current/5 hover:bg-current/15",
             )}
           >
@@ -61,15 +62,15 @@ export function ProblemMeta({ problem, className, tone = "light" }: { problem: P
         ) : (
           <MapPinIcon className="size-3.5" aria-hidden="true" />
         )}
-        {locationLabel(problem.location)}
+        <T>{locationLabel(problem.location)}</T>
       </span>
       <span className="inline-flex items-center gap-1">
         <RepeatIcon className="size-3.5" aria-hidden="true" />
-        {FREQUENCY_LABELS[problem.frequency]}
+        <T>{FREQUENCY_LABELS[problem.frequency]}</T>
       </span>
       <span className={cn("inline-flex items-center gap-1 font-medium", tone === "light" && IMPACT_TONE[problem.impact])}>
         <ZapIcon className="size-3.5" aria-hidden="true" />
-        {IMPACT_LABELS[problem.impact]} impact
+        <T>{`${IMPACT_LABELS[problem.impact]} impact`}</T>
       </span>
     </div>
   );
@@ -78,7 +79,7 @@ export function ProblemMeta({ problem, className, tone = "light" }: { problem: P
 export function ValidatedBadge({ className }: { className?: string }) {
   return (
     <Badge variant="success" className={cn("gap-1", className)}>
-      ✓ Validated
+      <T>✓ Validated</T>
     </Badge>
   );
 }
@@ -87,14 +88,14 @@ export function StatusBadge({ status, className }: { status: ProblemStatus; clas
   if (status === "open") {
     return (
       <Badge variant="outline" className={className}>
-        {STATUS_LABELS.open}
+        <T>{STATUS_LABELS.open}</T>
       </Badge>
     );
   }
   return (
     <Badge variant={status === "solved" ? "success" : "info"} className={className}>
       {status === "solved" ? <StarIcon aria-hidden="true" /> : <ActivityIcon aria-hidden="true" />}
-      {STATUS_LABELS[status]}
+      <T>{STATUS_LABELS[status]}</T>
     </Badge>
   );
 }
@@ -105,12 +106,12 @@ export function FacingPill({ count, className }: { count: number; className?: st
     <span
       className={cn(
         "inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-card px-3 py-1.5 text-[13px] font-semibold tabular-nums",
-        count > 0 && "border-transparent bg-brand text-white",
+        count > 0 && "border-transparent bg-brand text-brand-foreground",
         className,
       )}
     >
       <UsersIcon className="size-3.5" aria-hidden="true" />
-      {facingText(count)}
+      <T>{facingText(count)}</T>
     </span>
   );
 }

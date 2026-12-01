@@ -117,7 +117,7 @@ export type PreciousSummary = {
   description: string;
   reward: { amount: number; currency: string };
   status: HuntStatus;
-  poster: { id: string; name: string; avatarUrl: string | null };
+  poster: { id: string; name: string; avatarUrl: string | null; verified: boolean };
   applications: number;
   deadline: Date | null;
   createdAt: Date;
@@ -127,7 +127,7 @@ export type PreciousSummary = {
 export async function listPrecious(db: Db, { status }: { status?: HuntStatus } = {}): Promise<PreciousSummary[]> {
   const counts = db.select({ preciousId: apps.preciousId, n: count().as("n") }).from(apps).groupBy(apps.preciousId).as("counts");
   const rows = await db
-    .select({ p: pp, poster: { id: users.id, name: users.name, avatarUrl: users.avatarUrl }, n: counts.n })
+    .select({ p: pp, poster: { id: users.id, name: users.name, avatarUrl: users.avatarUrl, verifiedAt: users.verifiedAt }, n: counts.n })
     .from(pp)
     .innerJoin(users, eq(users.id, pp.posterId))
     .leftJoin(counts, eq(counts.preciousId, pp.id))
@@ -141,7 +141,7 @@ export async function listPrecious(db: Db, { status }: { status?: HuntStatus } =
       description: p.description,
       reward: { amount: p.rewardAmount, currency: p.rewardCurrency },
       status: p.status,
-      poster,
+      poster: { id: poster.id, name: poster.name, avatarUrl: poster.avatarUrl, verified: Boolean(poster.verifiedAt) },
       applications: Number(n ?? 0),
       deadline: p.deadline,
       createdAt: p.createdAt,
@@ -173,7 +173,8 @@ export async function getPrecious(db: Db, preciousId: string, viewerId: string |
   const p = await load(db, preciousId);
   if (!p) return null;
   const c = schema.clans;
-  const [poster] = await db.select({ id: users.id, name: users.name, avatarUrl: users.avatarUrl }).from(users).where(eq(users.id, p.posterId));
+  const [posterRow] = await db.select({ id: users.id, name: users.name, avatarUrl: users.avatarUrl, verifiedAt: users.verifiedAt }).from(users).where(eq(users.id, p.posterId));
+  const poster = { id: posterRow.id, name: posterRow.name, avatarUrl: posterRow.avatarUrl, verified: Boolean(posterRow.verifiedAt) };
   const appRows = await db
     .select({ a: apps, applicant: { id: users.id, name: users.name, avatarUrl: users.avatarUrl }, clan: { id: c.id, slug: c.slug, name: c.name } })
     .from(apps)

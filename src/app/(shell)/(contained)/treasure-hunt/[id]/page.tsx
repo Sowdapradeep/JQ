@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { ArrowLeftIcon, ArrowUpRightIcon, CalendarClockIcon } from "lucide-react";
 import { pages } from "@/config/pages";
+import { VerifiedLabel } from "@/features/people/verified";
 import { clansOf } from "@/core/clans";
 import { getPrecious, listHuntFiles, HUNT_FILE_LIMIT, type ApplicationView } from "@/core/treasure-hunt";
 import { ACCEPT_FILE_TYPES, FILE_ERRORS } from "@/core/file-rules";
@@ -77,7 +78,12 @@ async function Hunt({ params, searchParams }: PageProps<"/treasure-hunt/[id]">) 
             Posted by{" "}
             <Link href={`/people/${hunt.poster.id}`} className="underline underline-offset-4">
               {hunt.poster.name}
-            </Link>{" "}
+            </Link>
+            {hunt.poster.verified && (
+              <span className="ml-2 normal-case">
+                <VerifiedLabel />
+              </span>
+            )}{" "}
             · {copy.applications(hunt.applications)}
           </p>
         }

@@ -28,6 +28,8 @@ export default defineConfig({
       UPLOADS_DIR: ".data/e2e-uploads",
       NEXT_PUBLIC_SUPABASE_URL: "",
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+      // Redirects (sign-in, uploads) must come back to this test server, whatever .env.local says.
+      NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
     },
   },
 });

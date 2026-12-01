@@ -6,13 +6,13 @@ import { PageBody, Panel } from "@/features/page/page-body";
 import { PageHero } from "@/features/page/page-hero";
 import { requireUser } from "@/server/auth";
 import { createProblemAction } from "../actions";
-import { ProblemForm } from "../problem-form";
+import { NEW_PROBLEM_DRAFT, ProblemForm } from "../problem-form";
 
 export const metadata: Metadata = { title: "Post a problem" };
 
 async function SignedInForm() {
   await requireUser("/problems/new");
-  return <ProblemForm action={createProblemAction} submitLabel="Post problem" suggestDuplicates />;
+  return <ProblemForm action={createProblemAction} submitLabel="Post problem" suggestDuplicates draftKey={NEW_PROBLEM_DRAFT} />;
 }
 
 export default function NewProblemPage() {

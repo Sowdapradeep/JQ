@@ -4,7 +4,7 @@ import Link from "next/link";
 import { BadgeCheckIcon, FlagIcon, SearchIcon, SlidersHorizontalIcon } from "lucide-react";
 import { findPeople } from "@/core/admin";
 import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
-import { PageHero } from "@/features/page/page-hero";
+import { PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
 import { requireAdmin } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { buttonVariants } from "@/ui/button";
@@ -66,9 +66,10 @@ async function People({ searchParams }: { searchParams: PageProps<"/admin">["sea
   );
 }
 
-export default function AdminPage({ searchParams }: PageProps<"/admin">) {
+/** The header is rendered only after the admin check, so nobody else sees it, even briefly. */
+async function AdminHero() {
+  await requireAdmin("/admin");
   return (
-    <>
       <PageHero
         tone="night"
         size="md"
@@ -86,6 +87,15 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
           </>
         }
       />
+  );
+}
+
+export default function AdminPage({ searchParams }: PageProps<"/admin">) {
+  return (
+    <>
+      <Suspense fallback={<PageHeroSkeleton size="md" />}>
+        <AdminHero />
+      </Suspense>
       <PageBody narrow>
         <Suspense fallback={<div className="h-96 animate-skeleton rounded-[28px] bg-muted" aria-hidden="true" />}>
           <People searchParams={searchParams} />

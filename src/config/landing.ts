@@ -105,9 +105,9 @@ export const landing = {
   footer: {
     tagline: "Real problems, solved together.",
     columns: [
-      { title: "Explore", links: [{ label: "Latest", href: "/#latest" }, { label: "Trending", href: "/trending" }, { label: "Validated", href: "/validated" }, { label: "Universe", href: "/universe" }] },
+      { title: "Explore", links: [{ label: "Latest", href: "/#latest" }, { label: "Trending", href: "/trending" }, { label: "Validated", href: "/validated" }, { label: "Universe", href: "/universe" }, { label: "Pulse (live)", href: "/pulse" }] },
       { title: "Together", links: [{ label: "Clans", href: "/clans" }, { label: "Start a Clan", href: "/clans/new" }, { label: "How it works", href: "/methodology" }] },
-      { title: "You", links: [{ label: "Your profile", href: "/profile" }, { label: "Settings", href: "/settings" }] },
+      { title: "You", links: [{ label: "Your profile", href: "/profile" }, { label: "Settings", href: "/settings" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }] },
     ],
     legal: "Connectify (working name) · JackQural",
   },

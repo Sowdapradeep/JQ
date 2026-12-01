@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { schema, type Db } from "./db";
 import { isUuid } from "./ids";
 
@@ -11,6 +11,8 @@ import { isUuid } from "./ids";
  * created at all.
  */
 export const NOTIFICATION_TYPES = {
+  problem_faced: { label: "Someone faces a problem you posted" },
+  problem_validated: { label: "A problem you posted becomes Validated" },
   join_request: { label: "Someone asks to join a Clan you own" },
   join_approved: { label: "Your request to join a Clan is approved" },
   new_solution: { label: "A new solution on a problem you face" },
@@ -86,6 +88,20 @@ export async function markRead(db: Db, userId: string, notificationId: string): 
     .update(notifications)
     .set({ readAt: new Date() })
     .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId), isNull(notifications.readAt)));
+}
+
+/**
+ * Opening one of your notifications marks it read and gives where it points; someone else's
+ * notification (or an unknown id) gives null.
+ */
+export async function openNotification(db: Db, userId: string, notificationId: string): Promise<string | null> {
+  if (!isUuid(notificationId)) return null;
+  const [row] = await db
+    .update(notifications)
+    .set({ readAt: sql`coalesce(${notifications.readAt}, now())` })
+    .where(and(eq(notifications.id, notificationId), eq(notifications.userId, userId)))
+    .returning({ href: notifications.href });
+  return row?.href ?? null;
 }
 
 export async function markAllRead(db: Db, userId: string): Promise<void> {

@@ -8,6 +8,7 @@ import { Button } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/layout";
 import { ProblemCard, ProblemCardSkeleton } from "@/features/problems/problem-card";
+import { T } from "@/i18n/t";
 
 const TABS = [
   { id: "for-you", label: "For you", href: "/for-you", icon: SparklesIcon },
@@ -45,7 +46,7 @@ export function FeedTabs({ current, className, tone = "light" }: { current: Feed
             )}
           >
             <Icon className={cn("size-4", active && "text-brand")} aria-hidden="true" />
-            {tab.label}
+            <T>{tab.label}</T>
           </Link>
         );
       })}
@@ -158,7 +159,13 @@ function FeedRail() {
           href="/methodology"
           className="mt-5 inline-flex items-center gap-1.5 font-medium underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
         >
-          {copy.rulesLink} <ArrowRightIcon className="size-4" />
+          <T>{copy.rulesLink}</T> <ArrowRightIcon className="size-4" />
+        </Link>
+        <Link
+          href="/methodology#words"
+          className="mt-2 flex items-center gap-1.5 text-[15px] text-muted-foreground underline decoration-foreground/20 underline-offset-4 hover:text-foreground"
+        >
+          <T>What do Clan, Room and Survivor mean?</T> <ArrowRightIcon className="size-4" />
         </Link>
       </Panel>
 

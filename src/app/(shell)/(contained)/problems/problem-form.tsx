@@ -11,9 +11,12 @@ import { cn } from "@/ui/cn";
 import { fieldControl } from "@/ui/input";
 import { similarProblemsAction, type DraftMatch, type FormState } from "./actions";
 import { LocationField } from "./location-field";
+import { T, useT } from "@/i18n/t";
 
 type Props = {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
+  /** Keep what's typed on this device under this key, so nothing is lost (new problems only). */
+  draftKey?: string;
   initial?: Record<string, string>;
   submitLabel: string;
   /** New Problems only: show similar existing Problems while the title and description are typed. */
@@ -43,22 +46,59 @@ export function Field({
   return (
     <div className="grid gap-2">
       <label htmlFor={id} className="text-[15px] font-semibold">
-        {label}
+        <T>{label}</T>
       </label>
-      {hint && <p className="-mt-1 text-sm text-muted-foreground">{hint}</p>}
+      {hint && (
+        <p className="-mt-1 text-sm text-muted-foreground">
+          <T>{hint}</T>
+        </p>
+      )}
       {children}
       {error && (
         <p id={`${id}-error`} className="text-sm font-medium text-destructive">
-          {error}
+          <T>{error}</T>
         </p>
       )}
     </div>
   );
 }
 
-export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicates = false }: Props) {
+/** Fields saved in a draft (everything the person types or picks). */
+const DRAFT_FIELDS = ["title", "description", "whoExperiences", "workaround", "frequency", "impact", "tags", "reach", "country", "place"];
+
+/** The draft key used by "Post a problem"; the problem page clears it after a successful post. */
+export const NEW_PROBLEM_DRAFT = "cx-draft:new-problem";
+
+export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicates = false, draftKey }: Props) {
   const [state, formAction, pending] = useActionState(action, { errors: {}, values: initial, attempt: 0 });
-  const v = state.values;
+  // A draft saved on this device earlier (closed tab, lost connection, crash) fills the form again.
+  const [restored, setRestored] = useState<Record<string, string> | null>(null);
+  const t = useT();
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    if (!draftKey || state.attempt > 0) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(draftKey) ?? "null") as Record<string, string> | null;
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reading the device's saved draft once, after hydration
+      if (saved && Object.values(saved).some((x) => x && x !== "everywhere")) setRestored(saved);
+    } catch {
+      // Storage blocked or broken draft: start empty.
+    }
+  }, [draftKey, state.attempt]);
+  const saveDraft = (form: HTMLFormElement) => {
+    if (!draftKey) return;
+    const data = new FormData(form);
+    try {
+      localStorage.setItem(draftKey, JSON.stringify(Object.fromEntries(DRAFT_FIELDS.map((k) => [k, String(data.get(k) ?? "")]))));
+    } catch {
+      // Storage full or blocked: nothing to do.
+    }
+  };
+  const discardDraft = () => {
+    if (draftKey) localStorage.removeItem(draftKey);
+    setRestored(null);
+  };
+  const v = state.attempt === 0 && restored ? { ...state.values, ...restored } : state.values;
   const e = state.errors;
   const errProps = (k: string) => ({ "aria-invalid": Boolean(e[k]), "aria-describedby": e[k] ? `${k}-error` : undefined });
   const [draft, setDraft] = useState({ title: v.title ?? "", description: v.description ?? "" });
@@ -66,16 +106,38 @@ export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicat
   return (
     // React resets a form after its action runs; a new key per attempt re-creates it with what was typed and picked.
     <form
-      key={state.attempt}
+      key={`${state.attempt}-${restored ? "draft" : "new"}`}
       action={formAction}
       className={formCard}
       noValidate
+      onSubmit={(ev) => {
+        // Offline, the request can't reach us: keep everything on screen instead of failing.
+        if (!navigator.onLine) {
+          ev.preventDefault();
+          saveDraft(ev.currentTarget);
+          setOffline(true);
+        } else setOffline(false);
+      }}
       onInput={(e) => {
-        if (!suggestDuplicates) return;
         const form = e.currentTarget;
+        saveDraft(form);
+        if (!suggestDuplicates) return;
         setDraft({ title: String(new FormData(form).get("title") ?? ""), description: String(new FormData(form).get("description") ?? "") });
       }}
     >
+      {restored && state.attempt === 0 && (
+        <p role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">
+          <T>We kept what you typed last time on this device.</T>
+          <button type="button" onClick={discardDraft} className="rounded-full border border-current/30 px-3 py-1 hover:bg-current/10">
+            <T>Start fresh</T>
+          </button>
+        </p>
+      )}
+      {offline && (
+        <p role="alert" className="rounded-2xl bg-warning-soft px-4 py-3 text-sm font-medium text-warning">
+          You&apos;re offline. Your text is kept on this device; press {submitLabel} again when you&apos;re back online.
+        </p>
+      )}
       {e.form && (
         <p role="alert" className="rounded-2xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
           {e.form}
@@ -92,7 +154,12 @@ export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicat
         />
       </Field>
 
-      <Field id="description" label="Description" hint="What happens, and why it's a problem." error={e.description}>
+      <Field
+        id="description"
+        label="Description"
+        hint="What happens, and why it's a problem. Problems are public: don't include anyone's full name, phone number, address or health details."
+        error={e.description}
+      >
         <textarea
           id="description"
           name="description"
@@ -138,11 +205,11 @@ export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicat
         <Field id="frequency" label="How often?" error={e.frequency}>
           <select id="frequency" name="frequency" defaultValue={v.frequency ?? ""} className={input} {...errProps("frequency")}>
             <option value="" disabled>
-              Choose…
+              {t("Choose…")}
             </option>
             {FREQUENCIES.map((f) => (
               <option key={f} value={f}>
-                {FREQUENCY_LABELS[f]}
+                {t(FREQUENCY_LABELS[f])}
               </option>
             ))}
           </select>
@@ -150,11 +217,11 @@ export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicat
         <Field id="impact" label="How big is the impact?" error={e.impact}>
           <select id="impact" name="impact" defaultValue={v.impact ?? ""} className={input} {...errProps("impact")}>
             <option value="" disabled>
-              Choose…
+              {t("Choose…")}
             </option>
             {IMPACTS.map((i) => (
               <option key={i} value={i}>
-                {IMPACT_LABELS[i]}
+                {t(IMPACT_LABELS[i])}
               </option>
             ))}
           </select>
@@ -169,7 +236,7 @@ export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicat
 
       <div className="border-t border-foreground/10 pt-6">
         <button disabled={pending} className={cn(buttonVariants({ variant: "brand", size: "lg" }), "h-14 px-8 text-[17px]")}>
-          {pending ? "Saving…" : submitLabel} <ArrowUpRightIcon aria-hidden="true" />
+          {t(pending ? "Saving…" : submitLabel)} <ArrowUpRightIcon aria-hidden="true" />
         </button>
       </div>
     </form>

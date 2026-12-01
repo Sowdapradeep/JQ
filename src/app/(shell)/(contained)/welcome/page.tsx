@@ -10,6 +10,7 @@ import { safeNextPath } from "@/server/auth-config";
 import { getDb } from "@/server/db";
 import { savePicksAction } from "./actions";
 import { PicksForm } from "./picks-form";
+import { LanguageSwitcher } from "@/i18n/t";
 
 export const metadata: Metadata = { title: "Welcome" };
 
@@ -24,6 +25,11 @@ async function Welcome({ searchParams }: { searchParams: PageProps<"/welcome">["
 
   return (
     <div className="grid gap-6">
+      {/* First thing a new person picks: the app's language (Day 5, U10 and U27). */}
+      <div className="flex flex-wrap items-center gap-3 rounded-[20px] border border-foreground/10 bg-card px-4 py-3">
+        <span className="text-[15px] font-semibold">Language · மொழி · भाषा</span>
+        <LanguageSwitcher className="flex flex-wrap gap-1" />
+      </div>
       <p className="text-lg leading-relaxed text-muted-foreground">
         Welcome, <strong className="font-semibold text-foreground">{user.name}</strong>. You can change these any time from your profile.
       </p>

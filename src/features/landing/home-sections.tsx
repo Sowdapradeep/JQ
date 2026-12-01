@@ -78,7 +78,7 @@ export function Hero({ graph }: { graph: UniverseGraph }) {
 /* ---------------------------------------------------------------------------- I want to */
 
 const PATH_ICON = { megaphone: MegaphoneIcon, "hand-heart": HandHeartIcon, users: UsersRoundIcon } as const;
-const TONE_CLASS: Record<Tone, string> = { brand: "bg-brand text-white", glow: "bg-glow text-white", ink: "bg-foreground text-background" };
+const TONE_CLASS: Record<Tone, string> = { brand: "bg-brand text-brand-foreground", glow: "bg-glow text-white", ink: "bg-foreground text-background" };
 const TILTS = ["md:-rotate-2", "md:rotate-1 md:translate-y-6", "md:-rotate-1"];
 
 export function IWantTo() {

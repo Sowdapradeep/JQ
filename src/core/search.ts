@@ -85,7 +85,7 @@ async function searchProblems(db: Db, provider: EmbeddingProvider, query: string
 async function searchClans(db: Db, query: string): Promise<ClanSummary[]> {
   const q = query.toLowerCase();
   const terms = q.split(" ");
-  return (await listClans(db))
+  return (await listClans(db, { query }))
     .map((c) => {
       const name = c.name.toLowerCase();
       const text = `${name} ${c.description.toLowerCase()}`;

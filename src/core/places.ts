@@ -182,3 +182,56 @@ export function checkLocation(input: {
   const place = findPlace(input.place);
   return place ? { ok: true, value: { reach, country: place.country, place: place.id } } : { ok: false, error: "Choose the city or area." };
 }
+
+/* ---------------------------------------------------------------- filtering feeds by place */
+
+/**
+ * A feed filter. "country": every Problem in that country (country-wide and each city's).
+ * "place": that city's Problems plus the ones across its whole country, since those affect it too.
+ * Problems that happen everywhere are not repeated under a place: "Anywhere" shows them.
+ */
+export type Area = { kind: "anywhere" } | { kind: "country"; country: Country } | { kind: "place"; place: Place; country: Country };
+
+/** `?in=` value or cookie → an Area. Country codes are 2 capital letters; place ids are lowercase. */
+export function parseArea(raw: string | null | undefined): Area {
+  const value = (raw ?? "").trim();
+  if (/^[A-Z]{2}$/.test(value)) {
+    const country = findCountry(value);
+    if (country) return { kind: "country", country };
+  }
+  const place = findPlace(value.toLowerCase());
+  const placeCountry = place ? findCountry(place.country) : null;
+  if (place && placeCountry) return { kind: "place", place, country: placeCountry };
+  return { kind: "anywhere" };
+}
+
+/** The value that goes back into `?in=` (empty for anywhere). */
+export const areaValue = (a: Area) => (a.kind === "country" ? a.country.code : a.kind === "place" ? a.place.id : "");
+
+export const areaName = (a: Area) => (a.kind === "country" ? a.country.name : a.kind === "place" ? `${a.place.name}, ${a.country.name}` : "Anywhere");
+
+export type AreaOption = { value: string; label: string; count: number };
+
+/** Picker options from the located Problems: each country and city that has any, busiest first. */
+export function areaOptions(problems: { reach: Reach; countryCode: string | null; placeId: string | null }[]): {
+  countries: AreaOption[];
+  places: AreaOption[];
+} {
+  const countries = new Map<string, number>();
+  const places = new Map<string, number>();
+  for (const p of problems) {
+    if (p.countryCode) countries.set(p.countryCode, (countries.get(p.countryCode) ?? 0) + 1);
+    if (p.reach === "place" && p.placeId) places.set(p.placeId, (places.get(p.placeId) ?? 0) + 1);
+  }
+  const sort = (a: AreaOption, b: AreaOption) => b.count - a.count || a.label.localeCompare(b.label);
+  return {
+    countries: [...countries].flatMap(([code, count]) => {
+      const c = findCountry(code);
+      return c ? [{ value: c.code, label: c.name, count }] : [];
+    }).sort(sort),
+    places: [...places].flatMap(([id, count]) => {
+      const p = findPlace(id);
+      return p ? [{ value: p.id, label: `${p.name}, ${findCountry(p.country)?.name ?? p.country}`, count }] : [];
+    }).sort(sort),
+  };
+}

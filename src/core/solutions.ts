@@ -96,7 +96,8 @@ export async function proposeSolution(db: Db, userId: string, problemId: string,
   await notifyMany(db, await peopleWhoFace(db, problemId, userId), {
     type: "new_solution",
     actorId: userId,
-    text: `${await personName(db, userId)} proposed a solution to “${await problemTitle(db, problemId)}”`,
+    // An invitation, not just news: the people who face it decide whether it works (their stars).
+    text: `${await personName(db, userId)} proposed a fix for “${await problemTitle(db, problemId)}”. Try it, and star it if it works for you.`,
     href: `/problems/${problemId}#solution-${row.id}`,
   });
   return { ok: true, solutionId: row.id };
