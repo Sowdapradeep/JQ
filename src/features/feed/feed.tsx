@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRightIcon, ChevronDownIcon, ClockIcon, FlameIcon, InboxIcon, OrbitIcon, ShieldCheckIcon, SparklesIcon, UsersIcon } from "lucide-react";
+import { ChevronDownIcon, ClockIcon, FlameIcon, InboxIcon, OrbitIcon, ShieldCheckIcon, SparklesIcon, UsersIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import type { FeedPage } from "@/core/problems";
 import { Reveal } from "@/features/landing/reveal";
@@ -12,7 +12,7 @@ import { T } from "@/i18n/t";
 
 const TABS = [
   { id: "for-you", label: "For you", href: "/for-you", icon: SparklesIcon },
-  { id: "latest", label: "Latest", href: "/", icon: ClockIcon },
+  { id: "latest", label: "Latest", href: "/problems", icon: ClockIcon },
   { id: "trending", label: "Trending", href: "/trending", icon: FlameIcon },
   { id: "validated", label: "Validated", href: "/validated", icon: ShieldCheckIcon },
 ] as const;
@@ -71,8 +71,12 @@ export function FeedHeader({
   return (
     <header className="flex flex-col gap-5 border-b border-foreground/15 pb-8 md:flex-row md:items-end md:justify-between">
       <div className="grid gap-3">
-        <Heading className="display text-[clamp(2.1rem,3.8vw,3.25rem)] lowercase">{title}</Heading>
-        <p className="max-w-xl text-[17px] text-muted-foreground text-pretty">{description}</p>
+        <Heading className="display text-[clamp(2.1rem,3.8vw,3.25rem)] lowercase">
+          <T>{title}</T>
+        </Heading>
+        <p className="max-w-xl text-[17px] text-muted-foreground text-pretty">
+          {typeof description === "string" ? <T>{description}</T> : description}
+        </p>
       </div>
       <FeedTabs current={current} className="self-start md:self-auto" />
     </header>
@@ -100,7 +104,9 @@ export function FeedList({ page, basePath, empty, ranked }: { page: FeedPage; ba
         description={copy.emptyBody}
         action={
           <Button asChild variant="brand">
-            <Link href="/problems/new">{copy.emptyAction}</Link>
+            <Link href="/problems/new">
+              <T>{copy.emptyAction}</T>
+            </Link>
           </Button>
         }
       />
@@ -116,7 +122,7 @@ export function FeedList({ page, basePath, empty, ranked }: { page: FeedPage; ba
       {page.nextCursor && (
         <Button asChild variant="outline" size="lg" className="mt-2 w-full">
           <Link href={`${basePath}?cursor=${page.nextCursor}`}>
-            {copy.older} <ChevronDownIcon />
+            <T>{copy.older}</T> <ChevronDownIcon />
           </Link>
         </Button>
       )}
@@ -134,58 +140,31 @@ export function FeedSkeleton() {
   );
 }
 
-const HOW_ICONS = [InboxIcon, UsersIcon, ShieldCheckIcon];
-
 function FeedRail() {
   const copy = pages.feedRail;
   return (
     <aside className="grid gap-5 lg:sticky lg:top-24">
-      <Panel className="p-6 sm:p-7">
-        <h2 className="font-display text-xl font-black tracking-tight">{copy.howTitle}</h2>
-        <ol className="mt-5 grid gap-4 text-[15px] text-muted-foreground">
-          {copy.how.map((text, i) => {
-            const Icon = HOW_ICONS[i % HOW_ICONS.length];
-            return (
-              <li key={text} className="flex gap-3">
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
-                <span className="pt-1">{text}</span>
-              </li>
-            );
-          })}
-        </ol>
-        <Link
-          href="/methodology"
-          className="mt-5 inline-flex items-center gap-1.5 font-medium underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
-        >
-          <T>{copy.rulesLink}</T> <ArrowRightIcon className="size-4" />
-        </Link>
-        <Link
-          href="/methodology#words"
-          className="mt-2 flex items-center gap-1.5 text-[15px] text-muted-foreground underline decoration-foreground/20 underline-offset-4 hover:text-foreground"
-        >
-          <T>What do Clan, Room and Survivor mean?</T> <ArrowRightIcon className="size-4" />
-        </Link>
-      </Panel>
-
       <Panel tone="night" className="relative overflow-hidden p-6 sm:p-7">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_60%_at_100%_0%,rgba(124,92,255,0.45),transparent_70%)]"
         />
         <div className="relative">
-          <h2 className="font-display text-2xl font-black tracking-tight lowercase">{copy.solveTitle}</h2>
-          <p className="mt-2 text-[15px] text-[#f4efe9]/75">{copy.solveBody}</p>
+          <h2 className="font-display text-2xl font-black tracking-tight lowercase">
+            <T>{copy.solveTitle}</T>
+          </h2>
+          <p className="mt-2 text-[15px] text-[#f4efe9]/75">
+            <T>{copy.solveBody}</T>
+          </p>
           <div className="mt-5 grid gap-2">
             <Button asChild variant="signal">
               <Link href="/clans">
-                <UsersIcon /> {copy.clansLink}
+                <UsersIcon /> <T>{copy.clansLink}</T>
               </Link>
             </Button>
             <Button asChild variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/15">
               <Link href="/universe">
-                <OrbitIcon /> {copy.universeLink}
+                <OrbitIcon /> <T>{copy.universeLink}</T>
               </Link>
             </Button>
           </div>

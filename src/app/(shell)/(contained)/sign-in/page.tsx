@@ -10,6 +10,7 @@ import { buttonVariants } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { Input } from "@/ui/input";
 import { GitHubIcon, GoogleIcon } from "@/features/auth/provider-icons";
+import { T } from "@/i18n/t";
 import { signInWith } from "./actions";
 
 export const metadata: Metadata = { title: "Sign in" };
@@ -41,12 +42,12 @@ async function SignInOptions({ searchParams }: { searchParams: PageProps<"/sign-
       <div className="grid gap-2.5">
         <form action={signInWith.bind(null, "google", next)}>
           <button className={oauthButton}>
-            <GoogleIcon /> Continue with Google
+            <GoogleIcon /> <T>Continue with Google</T>
           </button>
         </form>
         <form action={signInWith.bind(null, "github", next)}>
           <button className={oauthButton}>
-            <GitHubIcon /> Continue with GitHub
+            <GitHubIcon /> <T>Continue with GitHub</T>
           </button>
         </form>
       </div>
@@ -82,8 +83,12 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
       className="min-h-[calc(100svh-1rem)]"
       aside={
         <div className="rounded-[28px] bg-card p-6 text-card-foreground shadow-[0_30px_80px_-30px_rgba(124,92,255,0.6)] sm:p-8">
-          <h2 className="font-display text-2xl font-black tracking-tight">{copy.cardTitle}</h2>
-          <p className="mt-1.5 mb-6 text-[15px] text-muted-foreground">{copy.cardBody}</p>
+          <h2 className="font-display text-2xl font-black tracking-tight">
+            <T>{copy.cardTitle}</T>
+          </h2>
+          <p className="mt-1.5 mb-6 text-[15px] text-muted-foreground">
+            <T>{copy.cardBody}</T>
+          </p>
           <Suspense fallback={<div className="h-36 animate-skeleton rounded-2xl bg-muted" aria-hidden="true" />}>
             <SignInOptions searchParams={searchParams} />
           </Suspense>

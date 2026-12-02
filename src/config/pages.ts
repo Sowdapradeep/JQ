@@ -8,7 +8,7 @@
  * serif. `label` is the plain sentence screen readers and search engines get.
  */
 
-export type HeroTone = "night" | "brand" | "glow" | "signal" | "emerald" | "gold";
+export type HeroTone = "night" | "brand" | "clan" | "glow" | "signal" | "emerald" | "gold";
 
 export type Headline = { plain: string; accent: string; label: string };
 
@@ -24,6 +24,22 @@ export const pages = {
     emptyBody: "Problems shared here are public, so anyone can find them and say they face them too.",
     emptyAction: "Post the first problem",
     older: "Older problems",
+  },
+
+  problems: {
+    eyebrow: "Problems",
+    headline: { plain: "shared", accent: "problems.", label: "Shared problems" } satisfies Headline,
+    description: "Every problem posted by the community. Switch between Latest, Trending, Validated, or For you.",
+    post: "Post a problem",
+  },
+
+  feed: {
+    eyebrow: "Feed",
+    headline: { plain: "community", accent: "feed.", label: "Community feed" } satisfies Headline,
+    description: "Problems shared live as posts — see who faces them, react, comment, and jump in to solve together.",
+    composerPrompt: "Notice a real-world problem worth fixing?",
+    composerAction: "Share a problem",
+    empty: "No posts in the feed yet. Be the first to share a problem.",
   },
 
   trending: {
@@ -179,9 +195,9 @@ export const pages = {
   },
 
   welcome: {
-    eyebrow: "One quick step",
+    eyebrow: "Onboarding",
     headline: { plain: "welcome to", accent: "connectify.", label: "Welcome to Connectify" } satisfies Headline,
-    description: "Tell us what you're good at and what you care about, so your feed shows Problems that matter to you.",
+    description: "Set up your profile before entering the workspace. Required fields are marked with *; everything else can be updated anytime in Profile.",
   },
 
   profile: {
@@ -235,8 +251,8 @@ export const pages = {
 
   profileEdit: {
     eyebrow: "Profile",
-    headline: { plain: "skills &", accent: "interests.", label: "Your skills and interests" } satisfies Headline,
-    description: "Change them any time. They shape the Problems we show you.",
+    headline: { plain: "edit your", accent: "profile.", label: "Edit your profile" } satisfies Headline,
+    description: "Update any required or optional detail anytime — identity, location, skills, domains, experience, projects, education, and links.",
   },
 
   settings: {

@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { landing } from "@/config/landing";
 import { FeedHeader, FeedLayout, FeedList, FeedSkeleton } from "@/features/feed/feed";
-import { Faq, FinalCta, Hero, HowItWorks, IWantTo, Statement, TrendingRow, Trust } from "@/features/landing/home-sections";
+import { Faq, FinalCta, Hero, IWantTo, Statement, Trust } from "@/features/landing/home-sections";
 import { SITE, siteUrl } from "@/features/shell/site";
-import { cachedLatest, cachedTrending, cachedUniverseGraph } from "@/server/cached";
+import { cachedLatest, cachedUniverseGraph } from "@/server/cached";
 import { readArea } from "@/server/area";
 import { areaValue } from "@/core/places";
 import { AreaBar, emptyIn } from "@/features/feed/area-bar";
@@ -12,12 +12,6 @@ import { AreaBar, emptyIn } from "@/features/feed/area-bar";
 async function HeroWithUniverse() {
   await connection();
   return <Hero graph={await cachedUniverseGraph()} />;
-}
-
-async function Trending() {
-  await connection();
-  const problems = await cachedTrending();
-  return <TrendingRow problems={problems.slice(0, 10)} />;
 }
 
 async function StatementWithNumbers() {
@@ -68,15 +62,9 @@ export default function Home({ searchParams }: PageProps<"/">) {
 
       <IWantTo />
 
-      <Suspense fallback={null}>
-        <Trending />
-      </Suspense>
-
       <Suspense fallback={<div className="mx-2 h-[560px] rounded-[32px] bg-[#141414] sm:mx-3" />}>
         <StatementWithNumbers />
       </Suspense>
-
-      <HowItWorks />
 
       <div id="latest" className="mx-auto grid w-full max-w-6xl scroll-mt-24 grid-cols-[minmax(0,1fr)] gap-8 px-4 py-24 sm:px-6 lg:px-8">
         <FeedHeader current="latest" level={2} title={landing.latest.title} description={landing.latest.sub} />

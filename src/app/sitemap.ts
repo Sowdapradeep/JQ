@@ -13,7 +13,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [{ problems }, clans] = await Promise.all([listLatestProblems(db, { limit: 5000 }), listClans(db)]);
   return [
     { url, changeFrequency: "hourly", priority: 1 },
-    ...["/trending", "/validated", "/clans", "/universe", "/methodology"].map((path) => ({
+    ...["/problems", "/trending", "/validated", "/clans", "/universe", "/methodology"].map((path) => ({
       url: `${url}${path}`,
       changeFrequency: "daily" as const,
       priority: 0.7,

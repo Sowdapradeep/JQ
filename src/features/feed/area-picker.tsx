@@ -28,7 +28,7 @@ export function AreaPicker({
   const t = useT();
   const choose = (next: string) => {
     document.cookie = next ? `${COOKIE}=${encodeURIComponent(next)}; path=/; max-age=31536000; samesite=lax` : `${COOKIE}=; path=/; max-age=0`;
-    startTransition(() => router.push(`${basePath}?in=${encodeURIComponent(next)}`, { scroll: false }));
+    startTransition(() => router.push(`${basePath}${basePath.includes("?") ? "&" : "?"}in=${encodeURIComponent(next)}`, { scroll: false }));
   };
   return (
     <label

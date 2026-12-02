@@ -1,3 +1,4 @@
+import { T } from "@/i18n/t";
 import { cn } from "@/ui/cn";
 
 /**
@@ -9,7 +10,9 @@ export function Ticker({ items, className }: { items: string[]; className?: stri
     <ul aria-hidden={hidden || undefined} className="flex shrink-0 items-center">
       {items.map((item) => (
         <li key={item} className="flex items-center">
-          <span className="px-6 font-mono text-sm font-medium tracking-[0.12em] whitespace-nowrap uppercase">{item}</span>
+          <span className="px-6 font-mono text-sm font-medium tracking-[0.12em] whitespace-nowrap uppercase">
+            <T>{item}</T>
+          </span>
           <span className="size-2 rounded-full bg-brand" aria-hidden="true" />
         </li>
       ))}

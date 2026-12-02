@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { finishOnboardingIfAsked, signInTo } from "./helpers";
 
 test("create a Clan, approve a join request, and the Member leaves", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
   const run = testInfo.project.name;
   const name = `Bus Fixers ${run}`;
 
@@ -21,6 +22,7 @@ test("create a Clan, approve a join request, and the Member leaves", async ({ pa
   await expect(page.getByLabel("What is the Clan about? (optional)")).toHaveValue("We fix the college bus timings.");
 
   await page.getByLabel("Clan name").fill(name);
+  await page.getByLabel("Problem domain (optional)").fill("Transport");
   await page.getByRole("button", { name: "Create Clan" }).click();
   await expect(page).toHaveURL(/\/clans\/bus-fixers-/);
   await expect(page.getByRole("heading", { name })).toBeVisible();
@@ -33,8 +35,18 @@ test("create a Clan, approve a join request, and the Member leaves", async ({ pa
   await page.getByText("Change picture").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: pixel });
   await expect(page.locator('img[src*="/avatar?v="]').first()).toBeVisible({ timeout: 15_000 });
 
-  // It appears in the Clans list.
+  // It appears in the Clans list, Top Clans, Trending Clans, and Domain search.
   await page.goto("/clans");
+  await expect(page.getByRole("link", { name })).toBeVisible();
+  await page.getByRole("navigation", { name: "Clan views" }).getByRole("link", { name: "Top Clans" }).click();
+  await expect(page).toHaveURL(/sort=top/);
+  await expect(page.getByRole("link", { name })).toBeVisible();
+  await page.getByRole("navigation", { name: "Clan views" }).getByRole("link", { name: "Trending Clans" }).click();
+  await expect(page).toHaveURL(/sort=trending/);
+  await expect(page.getByRole("link", { name })).toBeVisible();
+  await page.getByLabel("Filter by domain").fill("Transport");
+  await page.getByRole("button", { name: "Search" }).click();
+  await expect(page).toHaveURL(/domain=Transport/);
   await expect(page.getByRole("link", { name })).toBeVisible();
 
   // Someone else asks to join.

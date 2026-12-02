@@ -6,6 +6,7 @@ import { ArrowLeftIcon } from "lucide-react";
 import { EarthView } from "@/features/universe/earth-view";
 import { isLook, LOOK_NAMES, LOOKS, type UniverseLook } from "@/features/universe/graph-looks";
 import { UniverseGraphView } from "@/features/universe/universe-graph";
+import { OnboardingGate } from "@/features/onboarding/onboarding-gate";
 import { cn } from "@/ui/cn";
 import { cachedEarthProblems, cachedUniverseGraph } from "@/server/cached";
 
@@ -84,6 +85,9 @@ function LookPicker({ look }: { look: UniverseLook }) {
 export default function UniversePage({ searchParams }: PageProps<"/universe">) {
   return (
     <div className="dark relative h-dvh w-full bg-black text-foreground">
+      <Suspense fallback={null}>
+        <OnboardingGate />
+      </Suspense>
       <h1 className="sr-only">Problem Universe: how problems, tags, people and Clans connect</h1>
       <Suspense fallback={<div className="grid h-dvh place-items-center text-sm text-muted-foreground">Mapping the universe…</div>}>
         <Universe searchParams={searchParams} />

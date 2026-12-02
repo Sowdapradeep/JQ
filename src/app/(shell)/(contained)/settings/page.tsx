@@ -6,6 +6,7 @@ import { getSettings } from "@/core/settings";
 import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
 import { PageHero } from "@/features/page/page-hero";
 import { getDb } from "@/server/db";
+import { T } from "@/i18n/t";
 import { SettingsPanel } from "./settings-panel";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -23,13 +24,17 @@ async function CommunityRules() {
   return (
     <Panel tone="night" aria-labelledby="rules-heading">
       <SectionHeading id="rules-heading" className="lowercase">
-        {copy.rulesTitle}
+        <T>{copy.rulesTitle}</T>
       </SectionHeading>
-      <p className="mt-2 text-[15px] text-[#f4efe9]/70">{copy.rulesBody}</p>
+      <p className="mt-2 text-[15px] text-[#f4efe9]/70">
+        <T>{copy.rulesBody}</T>
+      </p>
       <dl className="mt-8 grid gap-6 sm:grid-cols-2">
         {rules.map((r) => (
           <div key={r.label} className="flex flex-col-reverse gap-1 border-t border-white/10 pt-4">
-            <dt className="text-sm text-[#f4efe9]/70">{r.label}</dt>
+            <dt className="text-sm text-[#f4efe9]/70">
+              <T>{r.label}</T>
+            </dt>
             <dd className="display text-[3.5rem] text-[#ffd60a] tabular-nums">{r.value}</dd>
           </div>
         ))}

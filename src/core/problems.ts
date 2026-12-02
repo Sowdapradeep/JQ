@@ -35,7 +35,7 @@ export type ProblemView = {
   impact: Impact;
   tags: string[];
   location: ProblemLocation;
-  author: { id: string; name: string; avatarUrl: string | null };
+  author: { id: string; name: string; username?: string | null; avatarUrl: string | null };
   /** People (not the author) who clicked "I face this too". */
   facingCount: number;
   /** Worked out from Contributions and the current thresholds; never stored. */
@@ -238,7 +238,7 @@ export async function loadProblemViews(db: Db, ids: string[], settings?: Setting
         impact: problem.impact,
         tags: (tagsByProblem.get(id) ?? []).sort(),
         location: toLocation(problem.reach, problem.country, problem.place),
-        author: { id: author.id, name: author.name, avatarUrl: author.avatarUrl },
+        author: { id: author.id, name: author.name, username: author.username, avatarUrl: author.avatarUrl },
         facingCount: facing.people,
         validated: facing.validated,
         status: solved.has(id) ? "solved" : beingSolved.has(id) ? "being_solved" : "open",

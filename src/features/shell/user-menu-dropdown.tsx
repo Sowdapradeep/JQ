@@ -9,6 +9,7 @@ import {
   SlidersHorizontalIcon,
   UserIcon,
 } from "lucide-react";
+import { T } from "@/i18n/t";
 import { Avatar } from "@/ui/avatar";
 import {
   DropdownMenu,
@@ -21,10 +22,12 @@ import {
 
 export function UserMenuDropdown({
   name,
+  username,
   avatarUrl,
   admin = false,
 }: {
   name: string;
+  username?: string | null;
   avatarUrl: string | null;
   admin?: boolean;
 }) {
@@ -42,27 +45,30 @@ export function UserMenuDropdown({
           <Avatar src={avatarUrl} name={name} />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56">
-          <DropdownMenuLabel className="truncate">{name}</DropdownMenuLabel>
+          <DropdownMenuLabel className="grid gap-0.5">
+            <span className="truncate">{name}</span>
+            {username && <span className="truncate font-mono text-xs font-normal text-muted-foreground">@{username}</span>}
+          </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>
             <Link href="/profile">
-              <UserIcon /> My profile
+              <UserIcon /> <T>My profile</T>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/profile/edit">
-              <PencilIcon /> Edit skills &amp; interests
+              <PencilIcon /> <T>Edit profile</T>
             </Link>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link href="/settings">
-              <SlidersHorizontalIcon /> Settings
+              <SlidersHorizontalIcon /> <T>Settings</T>
             </Link>
           </DropdownMenuItem>
           {admin && (
             <DropdownMenuItem asChild>
               <Link href="/admin">
-                <ShieldIcon /> Admin
+                <ShieldIcon /> <T>Admin</T>
               </Link>
             </DropdownMenuItem>
           )}
@@ -70,7 +76,7 @@ export function UserMenuDropdown({
           <DropdownMenuItem
             onSelect={() => signOutForm.current?.requestSubmit()}
           >
-            <LogOutIcon /> Sign out
+            <LogOutIcon /> <T>Sign out</T>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

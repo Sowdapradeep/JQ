@@ -44,8 +44,18 @@ export type SampleLoadResult = { people: number; problemsCreated: number; contri
 export async function loadSampleData(db: Db, provider: EmbeddingProvider): Promise<SampleLoadResult> {
   const people = [];
   for (const name of SAMPLE_PEOPLE) {
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
     const user = await ensureUser(db, { authId: `${SAMPLE_AUTH_PREFIX}${name.toLowerCase().replace(/\s+/g, "-")}`, name });
-    if (!user.onboardedAt) await db.update(schema.users).set({ onboardedAt: new Date() }).where(eq(schema.users.id, user.id));
+    if (!user.onboardingComplete || !user.onboardedAt || !user.username) {
+      await db
+        .update(schema.users)
+        .set({
+          onboardingComplete: true,
+          onboardedAt: user.onboardedAt ?? new Date(),
+          username: user.username ?? slug,
+        })
+        .where(eq(schema.users.id, user.id));
+    }
     people.push(user);
   }
   const ids = people.map((p) => p.id);

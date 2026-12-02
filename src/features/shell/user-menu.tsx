@@ -14,7 +14,7 @@ export async function UserMenu() {
       </Button>
     );
   }
-  return <UserMenuDropdown name={user.name} avatarUrl={user.avatarUrl} admin={user.role === "admin"} />;
+  return <UserMenuDropdown name={user.name} username={user.username} avatarUrl={user.avatarUrl} admin={user.role === "admin"} />;
 }
 
 export function UserMenuFallback() {

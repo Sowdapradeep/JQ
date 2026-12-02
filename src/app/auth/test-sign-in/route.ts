@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   }
 
   const next = safeNextPath(String(form.get("next") ?? ""));
-  const response = NextResponse.redirect(new URL(user.onboardedAt || next.startsWith("/welcome") ? next : welcomeUrl(next), request.nextUrl.origin), 303);
+  const response = NextResponse.redirect(new URL(user.onboardingComplete || next.startsWith("/welcome") ? next : welcomeUrl(next), request.nextUrl.origin), 303);
   response.cookies.set(TEST_AUTH_COOKIE, authId, { httpOnly: true, sameSite: "lax", path: "/" });
   return response;
 }

@@ -1,38 +1,40 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowUpRightIcon, LogOutIcon, PencilIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import { clansOf } from "@/core/clans";
 import { getFollowInfo, problemsByAuthor, problemsFacedBy } from "@/core/follows";
 import { getProfilePicks } from "@/core/profiles";
-import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
+import { getTreasury } from "@/core/treasury";
+import { Panel, PageBody } from "@/features/page/page-body";
 import { PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
 import { PeopleList, ProblemSection, TagChips } from "@/features/people/person-sections";
-import { VerifiedLabel } from "@/features/people/verified";
 import { TreasuryPanel } from "@/features/people/treasury-panel";
-import { getTreasury } from "@/core/treasury";
+import { VerifiedLabel } from "@/features/people/verified";
+import { PrivateContactPanel, ProfileCareerPanels } from "@/features/profile/profile-details-panels";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
-import { buttonVariants } from "@/ui/button";
+import { Button, buttonVariants } from "@/ui/button";
 import { cn } from "@/ui/cn";
+import { T } from "@/i18n/t";
 import { Avatar } from "../clans/avatar";
 
 export const metadata: Metadata = { title: "Your profile" };
 
-async function Profile() {
+async function ProfileBody() {
   const user = await requireUser("/profile");
   const db = await getDb();
-  const [clans, picks, follow, posted, faced, treasury] = await Promise.all([
-    clansOf(db, user.id),
+  const [picks, clans, posted, faced, follow, treasury] = await Promise.all([
     getProfilePicks(db, user.id),
-    getFollowInfo(db, user.id),
+    clansOf(db, user.id),
     problemsByAuthor(db, user.id),
     problemsFacedBy(db, user.id),
+    getFollowInfo(db, user.id),
     getTreasury(db, { userId: user.id }),
   ]);
+
   const copy = pages.profile;
-  const person = pages.person;
+  const personCopy = pages.person;
 
   return (
     <>
@@ -41,122 +43,151 @@ async function Profile() {
         eyebrow={user.verifiedAt ? <VerifiedLabel /> : copy.eyebrow}
         title={user.name}
         description={
-          <>
-            {user.email && <p className="font-mono text-base">{user.email}</p>}
-            <p className="mt-2 font-mono text-sm tracking-wide uppercase opacity-80">
-              {person.followers(follow.followers.length)} · {person.followingCount(follow.following.length)}
+          <div className="grid gap-1.5">
+            {user.username && <p className="font-mono text-base font-medium text-[#ff6a3d]">@{user.username}</p>}
+            {user.profession && (
+              <p className="text-sm text-[#f4efe9]/85">
+                {user.profession}
+                {user.organization ? ` · ${user.organization}` : ""}
+              </p>
+            )}
+            <p className="font-mono text-sm tracking-wide uppercase opacity-80">
+              {personCopy.followers(follow.followers.length)} · {personCopy.followingCount(follow.following.length)}
             </p>
-          </>
+          </div>
         }
         actions={
-          <>
-            {/* My problems, the ones I face, my Clans and followers live on my public page. */}
-            <Link href={`/people/${user.id}`} className={buttonVariants({ variant: "signal" })}>
-              My problems and public profile
+          <div className="flex flex-wrap items-center gap-3">
+            <Link href="/profile/edit" className={buttonVariants({ variant: "signal", size: "lg" })}>
+              <T>Update profile</T>
             </Link>
             <form action="/auth/sign-out" method="post">
-              <button className={cn(buttonVariants({ variant: "outline" }), "border-white/20 bg-white/5 text-white hover:bg-white/15")}>
-                <LogOutIcon aria-hidden="true" /> {copy.signOut}
-              </button>
+              <Button type="submit" variant="outline" size="lg" className="border-white/20 bg-white/5 text-white hover:bg-white/15">
+                <T>{copy.signOut}</T>
+              </Button>
             </form>
-          </>
+          </div>
         }
         aside={
           <div className="flex lg:justify-end">
-            <Avatar name={user.name} url={user.avatarUrl} size="xl" className="-rotate-6 shadow-[0_20px_60px_-20px_rgba(239,87,43,0.8)]" />
+            <Avatar name={user.name} url={user.avatarUrl} size="xl" className="-rotate-6 shadow-[0_20px_60px_-20px_rgba(124,92,255,0.8)]" />
           </div>
         }
-        sticker={{ kind: "sparkle" }}
       />
 
-      <PageBody className="grid gap-8 md:grid-cols-2 md:items-start">
-        <Panel aria-labelledby="my-picks">
-          <div className="flex items-center justify-between gap-3">
-            <SectionHeading id="my-picks">{copy.picksTitle}</SectionHeading>
-            <Link href="/profile/edit" className={buttonVariants({ variant: "outline", size: "sm" })}>
-              <PencilIcon aria-hidden="true" /> {copy.edit}
-            </Link>
-          </div>
-          <div className="mt-6 grid gap-6">
-            <PickList label="Skills" names={picks.skills.map((s) => s.name)} tone="bg-brand text-brand-foreground" />
-            <PickList label="Interests" names={picks.interests.map((i) => i.name)} tone="bg-glow text-white" />
-          </div>
-        </Panel>
-
-        <Panel aria-labelledby="my-clans">
-          <div className="flex items-center justify-between gap-3">
-            <SectionHeading id="my-clans">{copy.clansTitle}</SectionHeading>
-            <span className="flex size-9 items-center justify-center rounded-full bg-muted font-display font-black tabular-nums">{clans.length}</span>
-          </div>
-          {clans.length === 0 ? (
-            <p className="mt-5 text-[15px] text-muted-foreground">
-              {copy.noClans}{" "}
-              <Link href="/clans" className="font-medium text-foreground underline decoration-brand/50 underline-offset-4 hover:decoration-brand">
-                {copy.findClan}
-              </Link>
-            </p>
-          ) : (
-            <ul className="mt-5 grid gap-2">
-              {clans.map((c) => (
-                <li key={c.id}>
-                  <Link
-                    href={`/clans/${c.slug}`}
-                    className="group flex items-center justify-between gap-3 rounded-2xl bg-muted/60 px-4 py-3.5 transition-colors hover:bg-muted"
-                  >
-                    <span className="font-display text-lg font-extrabold tracking-tight">{c.name}</span>
-                    <span className="inline-flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-                      {c.role === "owner" ? "Owner" : "Member"}
-                      <ArrowUpRightIcon className="size-4 transition-transform group-hover:rotate-45" aria-hidden="true" />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Panel>
-      </PageBody>
-
-      <PageBody className="grid gap-10 pt-0 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:pt-0">
+      <PageBody className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="grid min-w-0 gap-14">
-          <ProblemSection id="my-posted" title={person.posted} problems={posted} empty={person.noPosted} />
-          <ProblemSection id="my-faces" title={person.faces} problems={faced} empty={person.noFaces} />
+          <ProblemSection id="profile-posted" title={personCopy.posted} problems={posted} empty={personCopy.noPosted} />
+          <ProblemSection id="profile-faces" title={personCopy.faces} problems={faced} empty={personCopy.noFaces} />
         </div>
+
         <div className="grid gap-8 lg:sticky lg:top-24">
-        <TreasuryPanel treasury={treasury} />
-        <Panel as="aside" className="grid gap-7">
-          <PeopleList id="my-followers" title={person.followersTitle} people={follow.followers} empty={person.nobody} />
-          <PeopleList id="my-following" title={person.followingTitle} people={follow.following} empty={person.nobody} />
-          <TagChips id="my-tags" title={person.tagsTitle} tags={follow.tags} empty={person.nobody} />
-        </Panel>
+          <TreasuryPanel treasury={treasury} />
+
+          <PrivateContactPanel
+            username={user.username}
+            email={user.email}
+            phoneNumber={user.phoneNumber}
+            phoneNumberAlt={user.phoneNumberAlt}
+            address={user.address}
+            city={user.city}
+            country={user.country}
+            dateOfBirth={user.dateOfBirth}
+          />
+
+          <ProfileCareerPanels
+            details={{
+              profession: user.profession,
+              organization: user.organization,
+              city: user.city,
+              country: user.country,
+              languages: Array.isArray(user.languages) ? user.languages : [],
+              yearsOfExperience: user.yearsOfExperience,
+              pastWorkExperience: Array.isArray(user.pastWorkExperience) ? user.pastWorkExperience : [],
+              workedOnProjects: Array.isArray(user.workedOnProjects) ? user.workedOnProjects : [],
+              education: Array.isArray(user.education) ? user.education : [],
+              githubUrl: user.githubUrl,
+              linkedinUrl: user.linkedinUrl,
+              portfolioUrl: user.portfolioUrl,
+            }}
+          />
+
+          <Panel as="aside" className="grid gap-7">
+            <section aria-labelledby="profile-picks" className="grid gap-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="profile-picks" className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+                  {copy.picksTitle}
+                </h2>
+                <Link href="/profile/edit" className="text-xs font-medium text-brand hover:underline">
+                  {copy.edit}
+                </Link>
+              </div>
+              {picks.skills.length + picks.interests.length === 0 && !user.otherInterests && (
+                <p className="text-sm text-muted-foreground">{copy.none}</p>
+              )}
+              {picks.skills.length > 0 && (
+                <ul aria-label="Skills" className="flex flex-wrap gap-2">
+                  {picks.skills.map((s) => (
+                    <li key={s.id} className="rounded-full bg-brand px-3 py-1 text-sm font-medium text-brand-foreground">
+                      {s.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {picks.interests.length > 0 && (
+                <ul aria-label="Interests" className="flex flex-wrap gap-2">
+                  {picks.interests.map((i) => (
+                    <li key={i.id} className="rounded-full bg-accent px-3 py-1 text-sm font-medium text-accent-foreground">
+                      {i.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {user.otherInterests && (
+                <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+                  <span className="font-semibold text-foreground">Other domains:</span> {user.otherInterests}
+                </p>
+              )}
+            </section>
+
+            <section aria-labelledby="profile-clans">
+              <h2 id="profile-clans" className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
+                {copy.clansTitle} · {clans.length}
+              </h2>
+              {clans.length === 0 ? (
+                <p className="mt-3 text-sm text-muted-foreground">
+                  {copy.noClans}{" "}
+                  <Link href="/clans" className="font-medium text-brand hover:underline">
+                    {copy.findClan}
+                  </Link>
+                </p>
+              ) : (
+                <ul className="mt-3 grid gap-2">
+                  {clans.map((c) => (
+                    <li key={c.id}>
+                      <Link href={`/clans/${c.slug}`} className={cn("font-display text-lg font-extrabold tracking-tight hover:text-brand")}>
+                        {c.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <PeopleList id="profile-followers" title={personCopy.followersTitle} people={follow.followers} empty={personCopy.nobody} />
+            <PeopleList id="profile-following" title={personCopy.followingTitle} people={follow.following} empty={personCopy.nobody} />
+            <TagChips id="profile-tags" title={personCopy.tagsTitle} tags={follow.tags} empty={personCopy.nobody} />
+          </Panel>
         </div>
       </PageBody>
     </>
   );
 }
 
-function PickList({ label, names, tone }: { label: string; names: string[]; tone: string }) {
-  return (
-    <div className="grid gap-2.5">
-      <span className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">{label}</span>
-      {names.length === 0 ? (
-        <span className="text-[15px] text-muted-foreground">{pages.profile.none}</span>
-      ) : (
-        <ul aria-label={label} className="flex flex-wrap gap-2">
-          {names.map((n, i) => (
-            <li key={n} className={cn("rounded-full px-3.5 py-1.5 text-sm font-medium", tone, i % 3 === 1 && "rotate-1", i % 3 === 2 && "-rotate-1")}>
-              {n}
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  );
-}
-
 export default function ProfilePage() {
   return (
     <Suspense fallback={<PageHeroSkeleton />}>
-      <Profile />
+      <ProfileBody />
     </Suspense>
   );
 }

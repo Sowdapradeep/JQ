@@ -1,5 +1,6 @@
 import type { HeroTone } from "@/config/pages";
 import { SplitText, SplitWord } from "@/features/landing/split-text";
+import { T } from "@/i18n/t";
 import { cn } from "@/ui/cn";
 
 const cssVars = (vars: Record<string, string>) => vars as React.CSSProperties;
@@ -14,11 +15,18 @@ const TONES: Record<HeroTone, { frame: string; glow: string; accent: string; mut
     chip: "border-white/15 bg-white/5 text-[#f4efe9]",
   },
   brand: {
-    frame: "bg-[#ef572b] text-[#121110]",
-    glow: "bg-[radial-gradient(45%_60%_at_85%_10%,rgba(255,214,10,0.55),transparent_70%),radial-gradient(40%_60%_at_0%_100%,rgba(124,92,255,0.35),transparent_70%)]",
-    accent: "text-white",
-    muted: "text-[#121110]/80",
-    chip: "border-[#121110]/20 bg-[#121110]/5 text-[#121110]",
+    frame: "bg-[#110806] text-[#f4efe9]",
+    glow: "bg-[radial-gradient(52%_70%_at_82%_14%,rgba(239,87,43,0.52),transparent_68%),radial-gradient(44%_60%_at_10%_100%,rgba(255,106,61,0.28),transparent_68%),radial-gradient(75%_70%_at_50%_45%,transparent_35%,#080504_100%)]",
+    accent: "text-[#ff6a3d]",
+    muted: "text-[#f4efe9]/78",
+    chip: "border-[#ff6a3d]/30 bg-[#ff6a3d]/10 text-[#ffd7c8]",
+  },
+  clan: {
+    frame: "bg-[#090612] text-[#f4efe9]",
+    glow: "bg-[radial-gradient(52%_70%_at_80%_20%,rgba(124,92,255,0.48),transparent_68%),radial-gradient(44%_60%_at_14%_100%,rgba(239,87,43,0.3),transparent_68%),radial-gradient(75%_70%_at_50%_45%,transparent_35%,#05030a_100%)]",
+    accent: "text-[#c4b5fd]",
+    muted: "text-[#f4efe9]/78",
+    chip: "border-[#c4b5fd]/30 bg-[#c4b5fd]/10 text-[#ede9fe]",
   },
   glow: {
     frame: "bg-[#6d4dff] text-white",
@@ -72,6 +80,7 @@ export function PageHero({
   actions,
   top,
   aside,
+  backdropImage = "/images/hero-constellation.svg",
   size = "lg",
   children,
   className,
@@ -87,6 +96,8 @@ export function PageHero({
   top?: React.ReactNode;
   /** A column beside the headline on large screens (meters, avatar, a form card). */
   aside?: React.ReactNode;
+  /** Optional custom backdrop artwork (e.g. Clans or Treasure Hunt themed SVG). */
+  backdropImage?: string;
   /** Ignored: stickers were removed from the design. Kept so existing pages still compile. */
   sticker?: HeroSticker;
   /** "md" for working pages (rooms, forms) where the content matters more than the headline. */
@@ -97,6 +108,7 @@ export function PageHero({
 }) {
   const t = TONES[tone];
   const plainWords = headline ? headline.plain.split(" ").length : 0;
+  const badge = eyebrow && typeof eyebrow !== "string" ? eyebrow : null;
   return (
     <section
       className={cn(
@@ -105,12 +117,25 @@ export function PageHero({
         className,
       )}
     >
-      <div aria-hidden="true" className={cn("pointer-events-none absolute inset-0", t.glow)} />
-      {/* A faint dot grid that fades out towards the edges: depth without an image. */}
-      <div
+      {/* Cosmic / section-themed backdrop artwork */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={backdropImage}
+        alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(currentColor_1px,transparent_1px)] [mask-image:radial-gradient(70%_80%_at_70%_30%,black,transparent)] bg-[size:26px_26px] opacity-[0.12]"
+        className={cn(
+          "pointer-events-none absolute inset-0 size-full object-cover",
+          backdropImage.endsWith(".svg")
+            ? tone === "signal"
+              ? "opacity-20 mix-blend-multiply"
+              : "opacity-85 mix-blend-screen"
+            : "object-right opacity-95",
+        )}
       />
+      {!backdropImage.endsWith(".svg") && (
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-transparent" />
+      )}
+      <div aria-hidden="true" className={cn("pointer-events-none absolute inset-0", t.glow)} />
 
       <div
         className={cn(
@@ -125,24 +150,18 @@ export function PageHero({
               {top}
             </div>
           )}
-          {eyebrow && (
-            <p
-              className={cn(
-                "fade-up inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 font-mono text-[11px] tracking-[0.16em] uppercase backdrop-blur",
-                t.chip,
-              )}
-              style={cssVars({ "--fade-delay": "120ms" })}
-            >
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-              {eyebrow}
-            </p>
+          {badge && (
+            <div className="fade-up mb-5" style={cssVars({ "--fade-delay": "120ms" })}>
+              {badge}
+            </div>
           )}
 
           {headline ? (
             <h1
               aria-label={headline.label}
               className={cn(
-                "display mt-6 lowercase",
+                "display lowercase",
+                badge || top ? "mt-2" : "mt-0",
                 size === "lg" ? "text-[clamp(2.5rem,5vw,4.5rem)]" : "text-[clamp(2.2rem,4vw,3.5rem)]",
               )}
             >
@@ -155,7 +174,8 @@ export function PageHero({
             <h1
               aria-label={title}
               className={cn(
-                "display mt-6 text-balance break-words",
+                "display text-balance break-words",
+                badge || top ? "mt-2" : "mt-0",
                 size === "lg" ? "text-[clamp(2.2rem,4.2vw,3.75rem)] leading-[1.02]" : "text-[clamp(2rem,3.6vw,3rem)] leading-[1.02]",
               )}
             >
@@ -168,7 +188,7 @@ export function PageHero({
               className={cn("fade-up mt-6 max-w-2xl text-lg leading-relaxed text-pretty sm:text-xl", t.muted)}
               style={cssVars({ "--fade-delay": "450ms" })}
             >
-              {description}
+              {typeof description === "string" ? <T>{description}</T> : description}
             </div>
           )}
           {actions && (

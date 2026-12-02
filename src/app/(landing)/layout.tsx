@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { SmoothScroll } from "@/features/landing/smooth-scroll";
+import { OnboardingGate } from "@/features/onboarding/onboarding-gate";
 import { SiteFooter, SiteNav, SkipLink } from "@/features/shell/app-shell";
 import { TooltipProvider } from "@/ui/tooltip";
 
@@ -6,6 +8,9 @@ import { TooltipProvider } from "@/ui/tooltip";
 export default function LandingLayout({ children }: { children: React.ReactNode }) {
   return (
     <TooltipProvider delayDuration={300}>
+      <Suspense fallback={null}>
+        <OnboardingGate />
+      </Suspense>
       <SkipLink />
       <SmoothScroll />
       <SiteNav />

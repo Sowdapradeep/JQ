@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, ilike, isNull, or, sql } from "drizzle-orm";
 import { ownerCheck } from "./clan-access";
 import { AVATAR_LIMITS, CLAN_LIMITS } from "./clan-rules";
 import { schema, type Db } from "./db";
@@ -8,19 +8,23 @@ import { isSuspended, SUSPENDED_MESSAGE } from "./users";
 import { isUuid, normaliseTag } from "./problems";
 import { createGeneralRoom } from "./rooms";
 
-const { clans, clanMembers, users } = schema;
+const { clans, clanMembers, interests, messages, problemTags, rooms, solutions, tags, users } = schema;
 
-export type ClanInput = { name: string; description?: string | null; avatarUrl?: string | null };
+export type ClanInput = { name: string; domain?: string | null; description?: string | null; avatarUrl?: string | null };
+export type ClanSort = "all" | "top" | "trending";
 
-export type Person = { id: string; name: string; avatarUrl: string | null };
+export type Person = { id: string; name: string; username?: string | null; avatarUrl: string | null };
 
 export type ClanSummary = {
   id: string;
   slug: string;
   name: string;
+  domain: string | null;
   description: string;
   avatarUrl: string | null;
   memberCount: number;
+  roomCount?: number;
+  solutionCount?: number;
   createdAt: Date;
 };
 
@@ -46,12 +50,13 @@ const DUPLICATE_NAME = "A Clan with this or a very similar name already exists."
 /** Slugs that would clash with fixed pages under /clans/. */
 const RESERVED_SLUGS = new Set(["new"]);
 
-type CleanClan = { name: string; description: string; avatarUrl: string | null; slug: string };
+type CleanClan = { name: string; domain: string | null; description: string; avatarUrl: string | null; slug: string };
 
 function validate(input: ClanInput): { ok: true; value: CleanClan } | { ok: false; errors: Record<string, string> } {
   const errors: Record<string, string> = {};
   const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
   const name = text(input.name).replace(/\s+/g, " ");
+  const domain = text(input.domain).replace(/\s+/g, " ") || null;
   const description = text(input.description);
   const avatarUrl = text(input.avatarUrl) || null;
   // The URL name folds case, spacing and punctuation, so "Bus Fixers" and "bus-fixers!" are one Clan.
@@ -61,12 +66,13 @@ function validate(input: ClanInput): { ok: true; value: CleanClan } | { ok: fals
   else if (name.length > CLAN_LIMITS.name.max) errors.name = `Name can be at most ${CLAN_LIMITS.name.max} characters.`;
   else if (slug.length < CLAN_LIMITS.name.min) errors.name = "Name needs some letters or numbers.";
   else if (RESERVED_SLUGS.has(slug)) errors.name = "That name is reserved. Please pick another.";
+  if (domain && domain.length > CLAN_LIMITS.domain.max) errors.domain = `Domain can be at most ${CLAN_LIMITS.domain.max} characters.`;
   if (description.length > CLAN_LIMITS.description.max)
     errors.description = `Description can be at most ${CLAN_LIMITS.description.max} characters.`;
   if (avatarUrl && !isHttpsUrl(avatarUrl)) errors.avatarUrl = "Avatar must be an https image link.";
 
   if (Object.keys(errors).length) return { ok: false, errors };
-  return { ok: true, value: { name, description, avatarUrl, slug } };
+  return { ok: true, value: { name, domain, description, avatarUrl, slug } };
 }
 
 /** https only: an http image would be blocked as mixed content on the https site and silently not show. */
@@ -83,11 +89,11 @@ export async function createClan(db: Db, ownerId: string, raw: ClanInput): Promi
   if (await isSuspended(db, ownerId)) return { ok: false, errors: { name: SUSPENDED_MESSAGE } };
   const checked = validate(raw);
   if (!checked.ok) return checked;
-  const { slug, name, description, avatarUrl } = checked.value;
+  const { slug, name, domain, description, avatarUrl } = checked.value;
 
   try {
     const clan = await db.transaction(async (tx) => {
-      const [row] = await tx.insert(clans).values({ slug, name, description, avatarUrl, ownerId }).returning();
+      const [row] = await tx.insert(clans).values({ slug, name, domain, description, avatarUrl, ownerId }).returning();
       await tx.insert(clanMembers).values({ clanId: row.id, userId: ownerId, status: "active" });
       await createGeneralRoom(tx, row.id, ownerId);
       return row;
@@ -105,6 +111,7 @@ const summaryOf = (c: ClanRow): Omit<ClanSummary, "memberCount"> => ({
   id: c.id,
   slug: c.slug,
   name: c.name,
+  domain: c.domain ?? null,
   description: c.description,
   avatarUrl: c.avatarUrl,
   createdAt: c.createdAt,
@@ -153,25 +160,139 @@ const activeCount = (db: Db) =>
     .groupBy(clanMembers.clanId)
     .as("counts");
 
-/** Every Clan, A to Z. */
+const CLAN_TRENDING_DAYS = 7;
+
 /**
- * Every Clan, A–Z. With `query`, only Clans whose name or description contains any of its words
- * (case-insensitive); Clans whose name contains the whole query come first.
+ * Lists Clans with optional search (`query`), problem domain filtering (`domain`), and ranking
+ * mode (`sort`: `"all"` A–Z, `"top"` by solutions/rooms/members, `"trending"` by 7-day activity).
  */
-export async function listClans(db: Db, options: { query?: string } = {}): Promise<ClanSummary[]> {
+export async function listClans(db: Db, options: { query?: string; domain?: string; sort?: ClanSort } = {}): Promise<ClanSummary[]> {
   const counts = activeCount(db);
   const query = (options.query ?? "").trim().replace(/\s+/g, " ").slice(0, 100);
-  // % and _ are wildcards in LIKE; escape them so they match themselves.
+  const domain = (options.domain ?? "").trim().replace(/\s+/g, " ").slice(0, CLAN_LIMITS.domain.max);
+  const sort: ClanSort = options.sort === "top" || options.sort === "trending" ? options.sort : "all";
   const like = (text: string) => `%${text.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+
+  const roomStats = db
+    .select({ clanId: rooms.clanId, roomCount: count().as("room_count") })
+    .from(rooms)
+    .where(eq(rooms.kind, "problem"))
+    .groupBy(rooms.clanId)
+    .as("room_stats");
+
+  const solutionStats = db
+    .select({ clanId: solutions.clanId, solutionCount: count().as("solution_count") })
+    .from(solutions)
+    .where(isNull(solutions.hiddenAt))
+    .groupBy(solutions.clanId)
+    .as("solution_stats");
+
+  const since = sql`now() - make_interval(days => ${CLAN_TRENDING_DAYS})`;
+  const recentMemberStats = db
+    .select({ clanId: clanMembers.clanId, recentMembers: count().as("recent_members") })
+    .from(clanMembers)
+    .where(and(eq(clanMembers.status, "active"), gt(clanMembers.createdAt, since)))
+    .groupBy(clanMembers.clanId)
+    .as("recent_member_stats");
+
+  const recentRoomStats = db
+    .select({ clanId: rooms.clanId, recentRooms: count().as("recent_rooms") })
+    .from(rooms)
+    .where(and(eq(rooms.kind, "problem"), gt(rooms.createdAt, since)))
+    .groupBy(rooms.clanId)
+    .as("recent_room_stats");
+
+  const recentSolutionStats = db
+    .select({ clanId: solutions.clanId, recentSolutions: count().as("recent_solutions") })
+    .from(solutions)
+    .where(and(isNull(solutions.hiddenAt), gt(solutions.createdAt, since)))
+    .groupBy(solutions.clanId)
+    .as("recent_solution_stats");
+
+  const recentMessageStats = db
+    .select({ clanId: rooms.clanId, recentMessages: count().as("recent_messages") })
+    .from(messages)
+    .innerJoin(rooms, eq(rooms.id, messages.roomId))
+    .where(and(isNull(messages.hiddenAt), gt(messages.createdAt, since)))
+    .groupBy(rooms.clanId)
+    .as("recent_message_stats");
+
   const words = query ? [...new Set(query.split(" "))].slice(0, 8) : [];
-  const match = words.length ? or(...words.flatMap((w) => [ilike(clans.name, like(w)), ilike(clans.description, like(w))])) : undefined;
+  const queryCond = words.length
+    ? or(...words.flatMap((w) => [ilike(clans.name, like(w)), ilike(clans.description, like(w)), ilike(clans.domain, like(w))]))
+    : undefined;
+
+  const domainTag = domain ? normaliseTag(domain) : "";
+  const domainCond = domain
+    ? or(
+        ilike(clans.domain, like(domain)),
+        ilike(clans.name, like(domain)),
+        ilike(clans.description, like(domain)),
+        sql`exists (
+          select 1
+          from ${rooms} r
+          join ${problemTags} pt on pt.problem_id = r.problem_id
+          join ${tags} t on t.id = pt.tag_id
+          where r.clan_id = ${clans.id} and (t.name ilike ${like(domain)}${domainTag ? sql` or t.name = ${domainTag}` : sql``})
+        )`,
+      )
+    : undefined;
+
+  const where = and(queryCond, domainCond);
+  const rc = sql<number>`coalesce(${roomStats.roomCount}, 0)`;
+  const sc = sql<number>`coalesce(${solutionStats.solutionCount}, 0)`;
+  const topScore = sql<number>`(${sc} * 5 + ${rc} * 3 + ${counts.memberCount})`;
+  const trendingScore = sql<number>`(coalesce(${recentSolutionStats.recentSolutions}, 0) * 4 + coalesce(${recentRoomStats.recentRooms}, 0) * 4 + coalesce(${recentMemberStats.recentMembers}, 0) * 3 + coalesce(${recentMessageStats.recentMessages}, 0))`;
+
+  const orderBy =
+    sort === "top"
+      ? [desc(topScore), desc(counts.memberCount), asc(clans.name)]
+      : sort === "trending"
+        ? [desc(trendingScore), desc(counts.memberCount), desc(clans.createdAt), asc(clans.name)]
+        : [...(query ? [desc(sql`${clans.name} ilike ${like(query)}`)] : []), asc(clans.name)];
+
   const rows = await db
-    .select({ clan: clans, memberCount: counts.memberCount })
+    .select({
+      clan: clans,
+      memberCount: counts.memberCount,
+      roomCount: rc,
+      solutionCount: sc,
+    })
     .from(clans)
     .innerJoin(counts, eq(counts.clanId, clans.id))
-    .where(match)
-    .orderBy(...(query ? [desc(sql`${clans.name} ilike ${like(query)}`)] : []), asc(clans.name));
-  return rows.map((r) => ({ ...summaryOf(r.clan), memberCount: Number(r.memberCount) }));
+    .leftJoin(roomStats, eq(roomStats.clanId, clans.id))
+    .leftJoin(solutionStats, eq(solutionStats.clanId, clans.id))
+    .leftJoin(recentMemberStats, eq(recentMemberStats.clanId, clans.id))
+    .leftJoin(recentRoomStats, eq(recentRoomStats.clanId, clans.id))
+    .leftJoin(recentSolutionStats, eq(recentSolutionStats.clanId, clans.id))
+    .leftJoin(recentMessageStats, eq(recentMessageStats.clanId, clans.id))
+    .where(where)
+    .orderBy(...orderBy);
+
+  return rows.map((r) => ({
+    ...summaryOf(r.clan),
+    memberCount: Number(r.memberCount),
+    roomCount: Number(r.roomCount),
+    solutionCount: Number(r.solutionCount),
+  }));
+}
+
+/** Available domain suggestions for the Clan domain filter and create form. */
+export async function listClanDomains(db: Db): Promise<string[]> {
+  const [interestRows, clanRows] = await Promise.all([
+    db.select({ name: interests.name }).from(interests).orderBy(asc(interests.sortOrder), asc(interests.name)),
+    db.selectDistinct({ domain: clans.domain }).from(clans),
+  ]);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const name of [...interestRows.map((r) => r.name), ...clanRows.map((r) => r.domain ?? "")]) {
+    const clean = name.trim();
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+  }
+  return out;
 }
 
 /** The Clans a person belongs to, with their role in each. */

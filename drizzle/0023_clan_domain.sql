@@ -1,0 +1,1 @@
+ALTER TABLE "clans" ADD COLUMN "domain" text;

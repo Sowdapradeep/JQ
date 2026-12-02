@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, vector } from "drizzle-orm/pg-core";
+import { boolean, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uniqueIndex, uuid, vector } from "drizzle-orm/pg-core";
 import { FREQUENCIES, IMPACTS } from "../problem-rules";
 import { REACHES } from "../places";
+import type { EducationItem, WorkExperienceItem, WorkedProjectItem } from "../profile-rules";
 
 /**
  * A person using Connectify. Created on first sign-in.
@@ -13,9 +14,30 @@ export const users = pgTable("users", {
   id: uuid("id").primaryKey().defaultRandom(),
   authId: text("auth_id").notNull().unique(),
   name: text("name").notNull(),
+  username: text("username").unique(),
   email: text("email"),
+  phoneNumber: text("phone_number"),
+  phoneNumberAlt: text("phone_number_alt"),
+  address: text("address"),
+  city: text("city"),
+  country: text("country"),
+  profession: text("profession"),
+  languages: jsonb("languages").$type<string[]>().notNull().default([]),
+  dateOfBirth: text("date_of_birth"),
   avatarUrl: text("avatar_url"),
-  /** Set when the person finished picking skills and interests; null means onboarding is still due. */
+  avatarFileKey: text("avatar_file_key"),
+  organization: text("organization"),
+  yearsOfExperience: integer("years_of_experience"),
+  pastWorkExperience: jsonb("past_work_experience").$type<WorkExperienceItem[]>().notNull().default([]),
+  workedOnProjects: jsonb("worked_on_projects").$type<WorkedProjectItem[]>().notNull().default([]),
+  education: jsonb("education").$type<EducationItem[]>().notNull().default([]),
+  otherInterests: text("other_interests"),
+  githubUrl: text("github_url"),
+  linkedinUrl: text("linkedin_url"),
+  portfolioUrl: text("portfolio_url"),
+  /** Explicit completion flag checked on sign-in and workspace entry. */
+  onboardingComplete: boolean("onboarding_complete").notNull().default(false),
+  /** Set when onboarding completes; null means onboarding is still due. */
   onboardedAt: timestamp("onboarded_at", { withTimezone: true, precision: 3 }),
   /** "admin" for the startup team (moderation, verification, settings); everyone else is "user". */
   role: userRole("role").notNull().default("user"),
@@ -143,6 +165,7 @@ export const clans = pgTable("clans", {
   /** URL name, derived from `name`; unique ignoring case, spacing and punctuation. */
   slug: text("slug").notNull().unique(),
   name: text("name").notNull(),
+  domain: text("domain"),
   description: text("description").notNull().default(""),
   avatarUrl: text("avatar_url"),
   /** Set when the Owner uploaded the avatar (bytes in storage); avatar_url then points at our route. */

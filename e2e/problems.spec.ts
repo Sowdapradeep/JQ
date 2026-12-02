@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { signInTo as signIn, signOut } from "./helpers";
 
 test("post a Problem, see it in Latest, and only the author can edit or delete it", async ({ page }, testInfo) => {
+  test.setTimeout(60_000);
   const run = testInfo.project.name;
   const title = `Bus timings are wrong (${run})`;
 
@@ -34,6 +35,12 @@ test("post a Problem, see it in Latest, and only the author can edit or delete i
 
   await page.goto("/");
   await expect(page.getByRole("link", { name: title })).toBeVisible();
+
+  // The Problems nav section lists newly posted problems immediately and includes Trending as an option.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Problems" }).click();
+  await expect(page).toHaveURL(/\/problems$/);
+  await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Feed" }).getByRole("link", { name: "Trending" })).toBeVisible();
 
   // Someone else can read it but cannot edit it.
   await signOut(page);

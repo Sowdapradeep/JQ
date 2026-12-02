@@ -16,6 +16,7 @@ import { signInUrl } from "@/server/auth-config";
 import { getDb } from "@/server/db";
 import { Button } from "@/ui/button";
 import { EmptyState } from "@/ui/layout";
+import { T } from "@/i18n/t";
 
 export const metadata: Metadata = { title: "For you", robots: { index: false } };
 
@@ -29,7 +30,9 @@ async function ForYouFeed() {
         title={copy.signedOut}
         action={
           <Button asChild variant="brand">
-            <Link href={signInUrl("/for-you")}>{copy.signIn}</Link>
+            <Link href={signInUrl("/for-you")}>
+              <T>{copy.signIn}</T>
+            </Link>
           </Button>
         }
       />
@@ -43,7 +46,7 @@ async function ForYouFeed() {
       {solutions.length > 0 && (
         <Panel tone="night" aria-labelledby="followed-solutions">
           <h2 id="followed-solutions" className="font-display text-xl font-black tracking-tight lowercase">
-            New solutions from people you follow
+            <T>New solutions from people you follow</T>
           </h2>
           <ul className="mt-4 grid gap-3">
             {solutions.map((s) => (
@@ -63,7 +66,7 @@ async function ForYouFeed() {
         <Reveal key={problem.id} delay={Math.min(i, 4) * 60} className="relative">
           {reasons[0] && (
             <span className="absolute -top-2.5 right-6 z-10 rounded-full bg-glow px-3 py-1 font-mono text-[10px] tracking-wider text-white uppercase">
-              {copy.reasons[reasons[0]]}
+              <T>{copy.reasons[reasons[0]]}</T>
             </span>
           )}
           <ProblemCard problem={problem} />

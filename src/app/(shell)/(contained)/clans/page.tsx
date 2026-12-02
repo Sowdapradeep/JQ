@@ -4,51 +4,65 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowUpRightIcon, PlusIcon, SearchIcon, UsersRoundIcon } from "lucide-react";
 import { pages } from "@/config/pages";
+import type { ClanSort } from "@/core/clans";
 import { Reveal } from "@/features/landing/reveal";
 import { PageBody } from "@/features/page/page-body";
 import { PageHero } from "@/features/page/page-hero";
 import { people } from "@/features/problems/labels";
+import { T } from "@/i18n/t";
+import { cachedClanDomains, cachedClans } from "@/server/cached";
 import { Button } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/layout";
 import { Avatar } from "./avatar";
-import { cachedClans } from "@/server/cached";
+import { ClanSearchForm } from "./clan-search-form";
 
 export const metadata: Metadata = { title: "Clans", description: pages.clans.description };
 
 /** Tile colours and tilts cycle so a wall of Clans reads like the landing page's tiles. */
 const TILES = [
-  "bg-brand text-brand-foreground md:-rotate-1", // white on light theme orange (4.7:1), dark text on dark theme orange (6.6:1)
-  "bg-[#6d4dff] text-white md:rotate-1", // a deeper violet than --glow, so white text passes (5:1)
+  "bg-brand text-brand-foreground md:-rotate-1",
+  "bg-[#6d4dff] text-white md:rotate-1",
   "bg-[#121110] text-[#f4efe9] md:-rotate-[0.5deg] dark:bg-card dark:ring-1 dark:ring-white/10",
   "bg-signal text-[#121110] md:rotate-[0.75deg]",
 ];
 
 type Search = PageProps<"/clans">["searchParams"];
 
-async function readQuery(searchParams: Search) {
-  const { q } = await searchParams;
-  return typeof q === "string" ? q.trim().slice(0, 100) : "";
+async function readFilters(searchParams: Search): Promise<{ query: string; domain: string; sort: ClanSort }> {
+  const { q, domain: rawDomain, sort: rawSort } = await searchParams;
+  const query = typeof q === "string" ? q.trim().slice(0, 100) : "";
+  const domain = typeof rawDomain === "string" ? rawDomain.trim().slice(0, 60) : "";
+  const sort: ClanSort = rawSort === "top" || rawSort === "trending" ? rawSort : "all";
+  return { query, domain, sort };
 }
 
 async function ClanList({ searchParams }: { searchParams: Search }) {
   await connection();
-  const query = await readQuery(searchParams);
-  const clans = await cachedClans(query);
+  const { query, domain, sort } = await readFilters(searchParams);
+  const clans = await cachedClans(query, domain, sort);
   const copy = pages.clans;
-  if (query && clans.length === 0) {
+  const hasFilter = Boolean(query || domain);
+  const ranked = sort === "top" || sort === "trending";
+
+  if (hasFilter && clans.length === 0) {
+    const label = [query, domain].filter(Boolean).join(" · ");
     return (
       <EmptyState
         icon={<SearchIcon />}
-        title={copy.noMatchTitle(query)}
+        title={copy.noMatchTitle(label)}
         description={copy.noMatchBody}
         action={
           <div className="flex flex-wrap justify-center gap-2">
             <Button asChild variant="outline">
-              <Link href="/clans">{copy.clearSearch}</Link>
+              <Link href="/clans">
+                <T>{copy.clearSearch}</T>
+              </Link>
             </Button>
             <Button asChild variant="brand">
-              <Link href="/clans/new">{copy.create}</Link>
+              <Link href="/clans/new">
+                <T>{copy.create}</T>
+              </Link>
             </Button>
           </div>
         }
@@ -63,86 +77,87 @@ async function ClanList({ searchParams }: { searchParams: Search }) {
         description={copy.emptyBody}
         action={
           <Button asChild variant="brand">
-            <Link href="/clans/new">{copy.create}</Link>
+            <Link href="/clans/new">
+              <T>{copy.create}</T>
+            </Link>
           </Button>
         }
       />
     );
   }
+
   return (
     <>
-      {query && (
+      {hasFilter && (
         <p className="mb-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] text-muted-foreground" role="status">
-          {copy.results(clans.length, query)}
+          <span>
+            {copy.results(clans.length, [query, domain && `domain:${domain}`].filter(Boolean).join(" · "))}
+          </span>
           <Link href="/clans" className="font-medium text-foreground underline decoration-brand/50 underline-offset-4 hover:decoration-brand">
-            {copy.clearSearch}
+            <T>{copy.clearSearch}</T>
           </Link>
         </p>
       )}
-    <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-      {clans.map((c, i) => (
-        <Reveal as="li" key={c.id} delay={Math.min(i, 5) * 70}>
-          <article
-            className={cn(
-              "group relative flex h-full min-h-[300px] flex-col justify-between overflow-hidden rounded-[28px] p-7 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.5)] transition-all duration-500 hover:-translate-y-2 hover:rotate-0",
-              TILES[i % TILES.length],
-            )}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <Avatar name={c.name} url={c.avatarUrl} size="lg" />
-              <span className="rounded-full border border-current/20 px-3 py-1 font-mono text-[11px] tracking-wider uppercase">
-                {people(c.memberCount)}
-              </span>
-            </div>
-            <div className="mt-10">
-              <h2 className="font-display text-[2rem] leading-[0.98] font-black tracking-tight text-balance break-words">
-                <Link href={`/clans/${c.slug}`} className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-current">
-                  {c.name}
-                </Link>
-              </h2>
-              {c.description && <p className="mt-3 line-clamp-2 text-[15px] opacity-80">{c.description}</p>}
-              <span
-                aria-hidden="true"
-                className="mt-6 flex size-12 items-center justify-center rounded-full bg-[#f4efe9] text-[#121110] transition-transform duration-500 group-hover:rotate-45"
-              >
-                <ArrowUpRightIcon className="size-5" />
-              </span>
-            </div>
-          </article>
-        </Reveal>
-      ))}
-    </ul>
+      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        {clans.map((c, i) => (
+          <Reveal as="li" key={c.id} delay={Math.min(i, 5) * 70}>
+            <article
+              className={cn(
+                "group relative flex h-full min-h-[300px] flex-col justify-between overflow-hidden rounded-[28px] p-7 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.5)] transition-all duration-500 hover:-translate-y-2 hover:rotate-0",
+                TILES[i % TILES.length],
+              )}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <Avatar name={c.name} url={c.avatarUrl} size="lg" />
+                  {ranked && (
+                    <span className="font-display text-2xl font-black tracking-tight opacity-75">#{i + 1}</span>
+                  )}
+                </div>
+                <div className="flex flex-col items-end gap-1.5">
+                  <span className="rounded-full border border-current/20 px-3 py-1 font-mono text-[11px] tracking-wider uppercase">
+                    <T>{people(c.memberCount)}</T>
+                  </span>
+                  {c.domain && (
+                    <span className="rounded-full bg-current/10 px-2.5 py-0.5 font-mono text-[10px] tracking-wider uppercase">
+                      {c.domain}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div className="mt-10">
+                <h2 className="font-display text-[2rem] leading-[0.98] font-black tracking-tight text-balance break-words">
+                  <Link href={`/clans/${c.slug}`} className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-current">
+                    {c.name}
+                  </Link>
+                </h2>
+                {c.description && <p className="mt-3 line-clamp-2 text-[15px] opacity-80">{c.description}</p>}
+                <div className="mt-6 flex items-center justify-between">
+                  <span
+                    aria-hidden="true"
+                    className="flex size-12 items-center justify-center rounded-full bg-[#f4efe9] text-[#121110] transition-transform duration-500 group-hover:rotate-45"
+                  >
+                    <ArrowUpRightIcon className="size-5" />
+                  </span>
+                  {((c.solutionCount ?? 0) > 0 || (c.roomCount ?? 0) > 0) && (
+                    <span className="font-mono text-[11px] tracking-wider uppercase opacity-75">
+                      {(c.solutionCount ?? 0) > 0 ? `${c.solutionCount} fixes` : `${c.roomCount} rooms`}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </article>
+          </Reveal>
+        ))}
+      </ul>
     </>
   );
 }
 
-/** A plain GET form: works without JavaScript, and the address (/clans?q=…) can be shared. */
-function ClanSearchForm({ query = "" }: { query?: string }) {
-  const copy = pages.clans;
-  return (
-    <form action="/clans" role="search" className="flex w-full max-w-xl items-center gap-2 rounded-full bg-[#fff8f2] p-1.5 shadow-[0_10px_30px_-12px_rgba(18,17,16,0.45)]">
-      <SearchIcon className="ml-3 size-5 shrink-0 text-[#121110]/50" aria-hidden="true" />
-      <label htmlFor="clan-q" className="sr-only">
-        {copy.searchLabel}
-      </label>
-      <input
-        id="clan-q"
-        name="q"
-        type="search"
-        defaultValue={query}
-        placeholder={copy.searchPlaceholder}
-        maxLength={100}
-        className="h-11 min-w-0 flex-1 bg-transparent text-base text-[#121110] placeholder:text-[#121110]/45 focus:outline-none"
-      />
-      <button type="submit" className="h-11 shrink-0 rounded-full bg-[#121110] px-5 text-sm font-semibold text-[#f4efe9] hover:bg-[#121110]/85">
-        {copy.searchButton}
-      </button>
-    </form>
-  );
-}
-
 async function ClanSearch({ searchParams }: { searchParams: Search }) {
-  return <ClanSearchForm query={await readQuery(searchParams)} />;
+  await connection();
+  const [{ query, domain, sort }, domains] = await Promise.all([readFilters(searchParams), cachedClanDomains()]);
+  return <ClanSearchForm query={query} domain={domain} sort={sort} domains={domains} />;
 }
 
 function ClanListSkeleton() {
@@ -160,15 +175,16 @@ export default function ClansPage({ searchParams }: PageProps<"/clans">) {
   return (
     <>
       <PageHero
-        tone="brand"
+        tone="clan"
+        backdropImage="/images/hero-clans.jpg"
         eyebrow={copy.eyebrow}
         headline={copy.headline}
         description={copy.description}
         sticker={{ kind: "smiley" }}
         actions={
-          <Button asChild size="lg" className="h-14 bg-[#121110] px-8 text-[17px] text-[#f4efe9] hover:bg-[#121110]/85">
+          <Button asChild variant="signal" size="lg" className="h-14 px-8 text-[17px]">
             <Link href="/clans/new">
-              <PlusIcon /> {copy.create}
+              <PlusIcon /> <T>{copy.create}</T>
             </Link>
           </Button>
         }

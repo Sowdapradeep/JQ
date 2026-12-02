@@ -59,6 +59,14 @@ export function welcomeUrl(path: string): string {
   return `/welcome?next=${encodeURIComponent(path)}`;
 }
 
+const ONBOARDING_EXEMPT_PREFIXES = ["/welcome", "/sign-in", "/auth/", "/terms", "/privacy"];
+
+export function isOnboardingExemptPath(pathname: string): boolean {
+  return ONBOARDING_EXEMPT_PREFIXES.some((prefix) =>
+    prefix.endsWith("/") ? pathname.startsWith(prefix) : pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
 /** Public address of the site; falls back to the request's own origin. */
 export function siteOrigin(requestOrigin: string): string {
   return process.env.NEXT_PUBLIC_SITE_URL || requestOrigin;

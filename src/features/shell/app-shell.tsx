@@ -19,7 +19,7 @@ export function SkipLink() {
       href="#main"
       className="sr-only z-[60] rounded-full bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
     >
-      Skip to content
+      <T>Skip to content</T>
     </a>
   );
 }
@@ -73,16 +73,20 @@ export function SiteFooter() {
       <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
           <p className="font-display text-3xl font-black tracking-tight lowercase">connectify</p>
-          <p className="mt-3 max-w-xs text-sm text-[#f4efe9]/60">{footer.tagline}</p>
+          <p className="mt-3 max-w-xs text-sm text-[#f4efe9]/60">
+            <T>{footer.tagline}</T>
+          </p>
         </div>
         {footer.columns.map((c) => (
           <nav key={c.title} aria-label={`Footer: ${c.title}`}>
-            <p className="font-mono text-[11px] tracking-[0.14em] text-[#f4efe9]/50 uppercase">{c.title}</p>
+            <p className="font-mono text-[11px] tracking-[0.14em] text-[#f4efe9]/50 uppercase">
+              <T>{c.title}</T>
+            </p>
             <ul className="mt-4 grid gap-2.5">
               {c.links.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="text-[15px] text-[#f4efe9]/85 transition-colors hover:text-[#ffd60a]">
-                    {l.label}
+                    <T>{l.label}</T>
                   </Link>
                 </li>
               ))}

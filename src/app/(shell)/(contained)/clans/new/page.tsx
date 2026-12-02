@@ -6,14 +6,15 @@ import { pages } from "@/config/pages";
 import { PageBody } from "@/features/page/page-body";
 import { heroChip, PageHero } from "@/features/page/page-hero";
 import { requireUser } from "@/server/auth";
+import { cachedClanDomains } from "@/server/cached";
 import { createClanAction } from "../actions";
 import { ClanForm } from "../clan-form";
 
 export const metadata: Metadata = { title: "Create a Clan" };
 
 async function SignedInForm() {
-  await requireUser("/clans/new");
-  return <ClanForm action={createClanAction} />;
+  const [, domains] = await Promise.all([requireUser("/clans/new"), cachedClanDomains()]);
+  return <ClanForm action={createClanAction} domains={domains} />;
 }
 
 export default function NewClanPage() {
@@ -21,7 +22,8 @@ export default function NewClanPage() {
   return (
     <>
       <PageHero
-        tone="glow"
+        tone="clan"
+        backdropImage="/images/hero-clans.jpg"
         size="md"
         top={
           <Link href="/clans" className={heroChip}>

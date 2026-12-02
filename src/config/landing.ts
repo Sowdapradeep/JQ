@@ -25,7 +25,7 @@ export const landing = {
     title: "I want to",
     paths: [
       { href: "/problems/new", title: "Share a problem", who: "For anyone stuck with something that shouldn't be this hard", icon: "megaphone", tone: "brand" },
-      { href: "/trending", title: "Help solve one", who: "For makers, students, experts and the endlessly curious", icon: "hand-heart", tone: "glow" },
+      { href: "/problems", title: "Help solve one", who: "For makers, students, experts and the endlessly curious", icon: "hand-heart", tone: "glow" },
       { href: "/clans", title: "Build with a Clan", who: "For teams, campuses and communities who'd rather fix it together", icon: "users", tone: "ink" },
     ] satisfies { href: string; title: string; who: string; icon: "megaphone" | "hand-heart" | "users"; tone: Tone }[],
   },
@@ -105,8 +105,8 @@ export const landing = {
   footer: {
     tagline: "Real problems, solved together.",
     columns: [
-      { title: "Explore", links: [{ label: "Latest", href: "/#latest" }, { label: "Trending", href: "/trending" }, { label: "Validated", href: "/validated" }, { label: "Universe", href: "/universe" }, { label: "Pulse (live)", href: "/pulse" }] },
-      { title: "Together", links: [{ label: "Clans", href: "/clans" }, { label: "Start a Clan", href: "/clans/new" }, { label: "How it works", href: "/methodology" }] },
+      { title: "Explore", links: [{ label: "Problems", href: "/problems" }, { label: "Latest", href: "/#latest" }, { label: "Validated", href: "/validated" }, { label: "Universe", href: "/universe" }, { label: "Pulse (live)", href: "/pulse" }] },
+      { title: "Together", links: [{ label: "Clans", href: "/clans" }, { label: "Start a Clan", href: "/clans/new" }] },
       { title: "You", links: [{ label: "Your profile", href: "/profile" }, { label: "Settings", href: "/settings" }, { label: "Privacy", href: "/privacy" }, { label: "Terms", href: "/terms" }] },
     ],
     legal: "Connectify (working name) · JackQural",

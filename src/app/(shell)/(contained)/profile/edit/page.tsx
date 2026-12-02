@@ -1,53 +1,44 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeftIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import { getProfilePicks, listPickOptions } from "@/core/profiles";
 import { PageBody } from "@/features/page/page-body";
-import { heroChip, PageHero } from "@/features/page/page-hero";
+import { PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
+import { toProfileInitialData } from "@/features/profile/form-state";
+import { ProfileForm } from "@/features/profile/profile-form";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
-import { savePicksAction } from "../../welcome/actions";
-import { PicksForm } from "../../welcome/picks-form";
+import { saveProfileEditAction } from "./actions";
 
-export const metadata: Metadata = { title: "Your skills and interests" };
+export const metadata: Metadata = { title: "Edit profile" };
 
-async function EditPicks() {
+async function EditProfileBody() {
   const user = await requireUser("/profile/edit");
   const db = await getDb();
   const [options, picks] = await Promise.all([listPickOptions(db), getProfilePicks(db, user.id)]);
+  const copy = pages.profileEdit;
+
   return (
-    <PicksForm
-      action={savePicksAction.bind(null, { returnTo: "/profile/edit", destination: "/profile" })}
-      options={options}
-      initial={{ skillIds: picks.skills.map((s) => s.id), interestIds: picks.interests.map((i) => i.id) }}
-      submitLabel="Save changes"
-    />
+    <>
+      <PageHero tone="brand" size="md" eyebrow={copy.eyebrow} headline={copy.headline} description={copy.description} />
+      <PageBody>
+        <div className="mx-auto max-w-3xl">
+          <ProfileForm
+            mode="edit"
+            action={saveProfileEditAction}
+            options={options}
+            initial={toProfileInitialData(user, picks)}
+          />
+        </div>
+      </PageBody>
+    </>
   );
 }
 
 export default function EditProfilePage() {
-  const copy = pages.profileEdit;
   return (
-    <>
-      <PageHero
-        tone="brand"
-        size="md"
-        top={
-          <Link href="/profile" className={heroChip}>
-            <ArrowLeftIcon className="size-3.5" aria-hidden="true" /> Profile
-          </Link>
-        }
-        eyebrow={copy.eyebrow}
-        headline={copy.headline}
-        description={copy.description}
-      />
-      <PageBody narrow>
-        <Suspense fallback={<div className="h-[520px] animate-skeleton rounded-[28px] bg-muted" aria-hidden="true" />}>
-          <EditPicks />
-        </Suspense>
-      </PageBody>
-    </>
+    <Suspense fallback={<PageHeroSkeleton />}>
+      <EditProfileBody />
+    </Suspense>
   );
 }

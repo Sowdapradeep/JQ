@@ -108,7 +108,8 @@ async function ClanDetail({ params, searchParams }: PageProps<"/clans/[slug]">) 
   return (
     <>
       <PageHero
-        tone="night"
+        tone="clan"
+        backdropImage="/images/hero-clans.jpg"
         top={
           <Link href="/clans" className={heroChip}>
             <ArrowLeftIcon className="size-3.5" aria-hidden="true" /> Clans
@@ -117,8 +118,13 @@ async function ClanDetail({ params, searchParams }: PageProps<"/clans/[slug]">) 
         title={clan.name}
         description={
           <>
-            <p className="font-mono text-sm tracking-wide uppercase opacity-80">
-              {people(clan.memberCount)} · Owner: {clan.owner.name}
+            <p className="flex flex-wrap items-center gap-2 font-mono text-sm tracking-wide uppercase opacity-80">
+              <span>
+                {people(clan.memberCount)} · Owner: {clan.owner.name}
+              </span>
+              {clan.domain && (
+                <span className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px]">{clan.domain}</span>
+              )}
             </p>
             {clan.description && <p className="mt-4 break-words whitespace-pre-line">{clan.description}</p>}
           </>

@@ -51,4 +51,19 @@ describe("ensureUser (called on every sign-in)", () => {
   it("returns nothing for someone who never signed in", async () => {
     expect(await getUserByAuthId(db, "nobody")).toBeNull();
   });
+
+  it("keeps customized name, email and avatar once onboardingComplete is true", async () => {
+    const { eq } = await import("drizzle-orm");
+    const { schema } = await import("./db");
+    const first = await ensureUser(db, { authId: "google|custom", name: "Provider Name", email: "old@example.com" });
+    await db
+      .update(schema.users)
+      .set({ name: "Custom Name", email: "custom@example.com", avatarUrl: "/avatars/preset-ember.svg", onboardingComplete: true })
+      .where(eq(schema.users.id, first.id));
+
+    const relogin = await ensureUser(db, { authId: "google|custom", name: "Provider Name", email: "new@example.com", avatarUrl: null });
+    expect(relogin.name).toBe("Custom Name");
+    expect(relogin.email).toBe("custom@example.com");
+    expect(relogin.avatarUrl).toBe("/avatars/preset-ember.svg");
+  });
 });

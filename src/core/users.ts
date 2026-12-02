@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { schema, type Db } from "./db";
 
 export type User = typeof schema.users.$inferSelect;
@@ -27,7 +27,13 @@ export async function ensureUser(db: Db, identity: SignInIdentity): Promise<User
     .values(values)
     .onConflictDoUpdate({
       target: schema.users.authId,
-      set: { name: values.name, email: values.email, avatarUrl: values.avatarUrl, updatedAt: new Date() },
+      set: {
+        // Keep customized profile details once onboarding is complete; refresh provider fields until then.
+        name: sql`case when ${schema.users.onboardingComplete} then ${schema.users.name} else ${values.name} end`,
+        email: sql`case when ${schema.users.onboardingComplete} and ${schema.users.email} is not null then ${schema.users.email} else coalesce(${values.email}, ${schema.users.email}) end`,
+        avatarUrl: sql`case when ${schema.users.onboardingComplete} and ${schema.users.avatarUrl} is not null then ${schema.users.avatarUrl} else coalesce(${values.avatarUrl}, ${schema.users.avatarUrl}) end`,
+        updatedAt: new Date(),
+      },
     })
     .returning();
   return user;

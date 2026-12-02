@@ -1,3 +1,4 @@
+import { T } from "@/i18n/t";
 import { cn } from "./cn";
 
 /** The title block at the top of a page: heading, optional description, and actions on the right. */
@@ -50,8 +51,14 @@ export function EmptyState({
         </div>
       )}
       <div className="grid gap-1.5">
-        <p className="font-display text-xl font-extrabold tracking-tight text-balance">{title}</p>
-        {description && <p className="mx-auto max-w-sm text-[15px] text-muted-foreground">{description}</p>}
+        <p className="font-display text-xl font-extrabold tracking-tight text-balance">
+          {typeof title === "string" ? <T>{title}</T> : title}
+        </p>
+        {description && (
+          <p className="mx-auto max-w-sm text-[15px] text-muted-foreground">
+            {typeof description === "string" ? <T>{description}</T> : description}
+          </p>
+        )}
       </div>
       {action && <div className="mt-1">{action}</div>}
     </div>

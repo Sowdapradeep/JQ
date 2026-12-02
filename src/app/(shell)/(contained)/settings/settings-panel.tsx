@@ -5,6 +5,7 @@ import { MoonIcon, SunIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import { Panel, SectionHeading } from "@/features/page/page-body";
 import { setTheme } from "@/features/shell/theme-toggle";
+import { T } from "@/i18n/t";
 import { buttonVariants } from "@/ui/button";
 
 /** Appearance (light/dark) and shortcuts to the profile. */
@@ -18,8 +19,12 @@ export function SettingsPanel() {
   return (
     <>
       <Panel aria-labelledby="appearance-heading">
-        <SectionHeading id="appearance-heading">{copy.appearanceTitle}</SectionHeading>
-        <p className="mt-2 text-[15px] text-muted-foreground">{copy.appearanceBody}</p>
+        <SectionHeading id="appearance-heading">
+          <T>{copy.appearanceTitle}</T>
+        </SectionHeading>
+        <p className="mt-2 text-[15px] text-muted-foreground">
+          <T>{copy.appearanceBody}</T>
+        </p>
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           {themes.map((t) => {
             const Icon = t.icon;
@@ -32,8 +37,12 @@ export function SettingsPanel() {
               >
                 <Icon className="size-7 transition-transform duration-500 group-hover:rotate-45" aria-hidden="true" />
                 <span>
-                  <span className="block font-display text-2xl font-black tracking-tight">{t.name}</span>
-                  <span className="mt-1 block text-sm opacity-70">{t.body}</span>
+                  <span className="block font-display text-2xl font-black tracking-tight">
+                    <T>{t.name}</T>
+                  </span>
+                  <span className="mt-1 block text-sm opacity-70">
+                    <T>{t.body}</T>
+                  </span>
                 </span>
               </button>
             );
@@ -42,14 +51,18 @@ export function SettingsPanel() {
       </Panel>
 
       <Panel aria-labelledby="profile-heading">
-        <SectionHeading id="profile-heading">{copy.profileTitle}</SectionHeading>
-        <p className="mt-2 text-[15px] text-muted-foreground">{copy.profileBody}</p>
+        <SectionHeading id="profile-heading">
+          <T>{copy.profileTitle}</T>
+        </SectionHeading>
+        <p className="mt-2 text-[15px] text-muted-foreground">
+          <T>{copy.profileBody}</T>
+        </p>
         <div className="mt-6 flex flex-wrap gap-3">
           <Link href="/profile/edit" className={buttonVariants({ variant: "brand" })}>
-            {copy.editPicks}
+            <T>{copy.editPicks}</T>
           </Link>
           <Link href="/profile" className={buttonVariants({ variant: "outline" })}>
-            {copy.openProfile}
+            <T>{copy.openProfile}</T>
           </Link>
         </div>
       </Panel>

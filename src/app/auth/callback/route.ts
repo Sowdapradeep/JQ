@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
 
   let onboarded: boolean;
   try {
-    onboarded = Boolean((await ensureUser(await getDb(), identityFromAuthUser(data.user))).onboardedAt);
+    onboarded = (await ensureUser(await getDb(), identityFromAuthUser(data.user))).onboardingComplete;
   } catch (err) {
     console.error("Saving the user after sign-in failed", err);
     await supabase.auth.signOut(); // don't leave a session with no Connectify user behind it

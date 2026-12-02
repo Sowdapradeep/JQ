@@ -1,5 +1,5 @@
 import { cacheLife, cacheTag, updateTag } from "next/cache";
-import { listClans } from "@/core/clans";
+import { listClanDomains, listClans, type ClanSort } from "@/core/clans";
 import { getProblem, listLatestProblems, listValidatedProblems } from "@/core/problems";
 import { getSettings } from "@/core/settings";
 import { relatedProblems } from "@/core/similarity";
@@ -82,10 +82,16 @@ export async function cachedEarthProblems() {
   return getEarthProblems(await getDb());
 }
 
-export async function cachedClans(query: string) {
+export async function cachedClans(query: string, domain = "", sort: ClanSort = "all") {
   "use cache";
   community();
-  return listClans(await getDb(), { query });
+  return listClans(await getDb(), { query, domain, sort });
+}
+
+export async function cachedClanDomains() {
+  "use cache";
+  community();
+  return listClanDomains(await getDb());
 }
 
 /** A Problem's public view (counts, Validated, status). Viewer-specific parts are read separately. */

@@ -61,7 +61,8 @@ async function Hunt({ params, searchParams }: PageProps<"/treasure-hunt/[id]">) 
   return (
     <>
       <PageHero
-        tone="night"
+        tone="gold"
+        backdropImage="/images/hero-treasure.jpg"
         top={
           <div className="flex flex-wrap items-center gap-2">
             <Link href="/treasure-hunt" className={heroChip}>

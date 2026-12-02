@@ -52,7 +52,7 @@ export async function getSignedInUser(): Promise<User | null> {
 export async function requireUser(returnTo: string): Promise<User> {
   const user = await getSignedInUser();
   if (!user) redirect(signInUrl(returnTo));
-  if (!user.onboardedAt && !returnTo.startsWith("/welcome")) redirect(welcomeUrl(returnTo));
+  if (!user.onboardingComplete && !returnTo.startsWith("/welcome")) redirect(welcomeUrl(returnTo));
   return user;
 }
 

@@ -22,6 +22,7 @@ import { VerifiedLabel } from "@/features/people/verified";
 import { TreasuryPanel } from "@/features/people/treasury-panel";
 import { getTreasury } from "@/core/treasury";
 import { ReportButton } from "@/features/moderation/report-button";
+import { ProfileCareerPanels } from "@/features/profile/profile-details-panels";
 
 async function PersonPage({ params }: { params: PageProps<"/people/[id]">["params"] }) {
   const viewer = await getSignedInUser(); // also marks this as per-request
@@ -49,9 +50,14 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
         eyebrow={person.verifiedAt ? <VerifiedLabel /> : copy.eyebrow}
         title={person.name}
         description={
-          <p className="font-mono text-sm tracking-wide uppercase opacity-80">
-            {copy.followers(follow.followers.length)} · {copy.followingCount(follow.following.length)}
-          </p>
+          <div className="grid gap-1">
+            {person.username && (
+              <p className="font-mono text-base font-medium text-[#ff6a3d]">@{person.username}</p>
+            )}
+            <p className="font-mono text-sm tracking-wide uppercase opacity-80">
+              {copy.followers(follow.followers.length)} · {copy.followingCount(follow.following.length)}
+            </p>
+          </div>
         }
         actions={
           isMe ? (
@@ -88,12 +94,30 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
         </div>
         <div className="grid gap-8 lg:sticky lg:top-24">
         <TreasuryPanel treasury={treasury} />
+        <ProfileCareerPanels
+          details={{
+            profession: person.profession,
+            organization: person.organization,
+            city: person.city,
+            country: person.country,
+            languages: Array.isArray(person.languages) ? person.languages : [],
+            yearsOfExperience: person.yearsOfExperience,
+            pastWorkExperience: Array.isArray(person.pastWorkExperience) ? person.pastWorkExperience : [],
+            workedOnProjects: Array.isArray(person.workedOnProjects) ? person.workedOnProjects : [],
+            education: Array.isArray(person.education) ? person.education : [],
+            githubUrl: person.githubUrl,
+            linkedinUrl: person.linkedinUrl,
+            portfolioUrl: person.portfolioUrl,
+          }}
+        />
         <Panel as="aside" className="grid gap-7">
           <section aria-labelledby="person-picks" className="grid gap-3">
             <h2 id="person-picks" className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">
               {pages.profile.picksTitle}
             </h2>
-            {picks.skills.length + picks.interests.length === 0 && <p className="text-sm text-muted-foreground">{pages.profile.none}</p>}
+            {picks.skills.length + picks.interests.length === 0 && !person.otherInterests && (
+              <p className="text-sm text-muted-foreground">{pages.profile.none}</p>
+            )}
             <ul className="flex flex-wrap gap-2">
               {[...picks.skills.map((s) => ({ ...s, tone: "bg-brand text-brand-foreground" })), ...picks.interests.map((i) => ({ ...i, tone: "bg-accent text-accent-foreground" }))].map((p) => (
                 <li key={p.id} className={cn("rounded-full px-3 py-1 text-sm font-medium", p.tone)}>
@@ -101,6 +125,11 @@ async function PersonPage({ params }: { params: PageProps<"/people/[id]">["param
                 </li>
               ))}
             </ul>
+            {person.otherInterests && (
+              <p className="rounded-xl bg-muted/60 px-3 py-2 text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">Other domains:</span> {person.otherInterests}
+              </p>
+            )}
           </section>
           <section aria-labelledby="person-clans">
             <h2 id="person-clans" className="font-mono text-[11px] tracking-[0.14em] text-muted-foreground uppercase">

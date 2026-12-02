@@ -22,7 +22,7 @@ export async function createClanAction(prev: FormState, formData: FormData): Pro
   communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser("/clans/new");
   const get = (k: string) => String(formData.get(k) ?? "");
-  const values = { name: get("name"), description: get("description"), avatarUrl: get("avatarUrl") };
+  const values = { name: get("name"), domain: get("domain"), description: get("description"), avatarUrl: get("avatarUrl") };
   const result = await createClan(await getDb(), user.id, values satisfies ClanInput);
   if (!result.ok) return { errors: result.errors, values, attempt: prev.attempt + 1 };
   redirect(`/clans/${result.clan.slug}`);

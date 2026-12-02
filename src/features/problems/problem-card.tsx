@@ -51,7 +51,8 @@ export function ProblemMeta({ problem, className, tone = "light" }: { problem: P
         className={cn("relative z-10 inline-flex items-center gap-2 font-medium hover:underline", tone === "light" && "text-foreground")}
       >
         <Avatar src={problem.author.avatarUrl} name={problem.author.name} size="xs" />
-        {problem.author.name}
+        <span>{problem.author.name}</span>
+        {problem.author.username && <span className="font-mono text-xs opacity-70">@{problem.author.username}</span>}
       </Link>
       <time dateTime={problem.createdAt.toISOString()} title={formatDate(problem.createdAt)}>
         {formatAgo(problem.createdAt)}

@@ -9,6 +9,7 @@ import {
   createClan,
   getClan,
   leaveClan,
+  listClanDomains,
   listClans,
   rejectJoin,
   removeMember,
@@ -188,6 +189,51 @@ describe("listing Clans", () => {
     expect(await names("submarine")).toEqual([]);
     expect(await names("100%")).toEqual(["100% Volunteers"]); // % is matched literally, not as a wildcard
     expect(await names("   ")).toHaveLength(4); // blank search lists everything
+  });
+
+  it("supports Top Clans, Trending Clans, and Domain search", async () => {
+    const { createProblem } = await import("./problems");
+    const { listRooms, openRoom, postMessage } = await import("./rooms");
+    const { proposeSolution } = await import("./solutions");
+
+    const alpha = await createClan(db, owner.id, { name: "Alpha Civics", domain: "Transport" });
+    const beta = await createClan(db, arun.id, { name: "Beta Water", domain: "Water & Sanitation" });
+    const gamma = await createClan(db, meena.id, { name: "Gamma Green", domain: "Environment" });
+    if (!alpha.ok || !beta.ok || !gamma.ok) throw new Error("setup failed");
+
+    // Add an extra member + problem room + solution to Beta Water so it becomes Top #1
+    await requestToJoin(db, meena.id, beta.clan.id);
+    await approveJoin(db, arun.id, beta.clan.id, meena.id);
+    const prob = await createProblem(db, arun.id, {
+      title: "Broken water pipeline in Block C",
+      description: "Water leaks continuously onto the lane for days.",
+      whoExperiences: "Residents",
+      frequency: "daily",
+      impact: "high",
+      tags: ["water", "pipelines"],
+    });
+    if (!prob.ok) throw new Error("problem setup failed");
+    await openRoom(db, arun.id, beta.clan.id, prob.problem.id);
+    await proposeSolution(db, arun.id, prob.problem.id, { clanId: beta.clan.id, body: "Replaced valve and notified municipality." });
+
+    // Add lively chat messages in Gamma Green's General room so it moves up Trending Clans
+    const gammaView = await getClan(db, "gamma-green", meena.id);
+    expect(gammaView?.domain).toBe("Environment");
+    const gammaRooms = await listRooms(db, meena.id, gamma.clan.id);
+    for (let i = 0; i < 15; i++) await postMessage(db, meena.id, gammaRooms![0].id, `Update message ${i}`);
+
+    const topNames = (await listClans(db, { sort: "top" })).map((c) => c.name);
+    expect(topNames[0]).toBe("Beta Water");
+
+    const trendingNames = (await listClans(db, { sort: "trending" })).map((c) => c.name);
+    expect(trendingNames[0]).toBe("Gamma Green");
+
+    // Domain search filters by Clan domain and worked-on problem tags
+    expect((await listClans(db, { domain: "Transport" })).map((c) => c.name)).toEqual(["Alpha Civics"]);
+    expect((await listClans(db, { domain: "pipelines" })).map((c) => c.name)).toEqual(["Beta Water"]);
+
+    const domains = await listClanDomains(db);
+    expect(domains).toEqual(expect.arrayContaining(["Transport", "Water & Sanitation", "Environment"]));
   });
 });
 

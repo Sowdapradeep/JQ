@@ -7,6 +7,7 @@ import { UniverseGraphView } from "@/features/universe/universe-graph";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/ui/accordion";
 import { Button } from "@/ui/button";
 import { cn } from "@/ui/cn";
+import { T } from "@/i18n/t";
 import { CountUp } from "./count-up";
 import { Magnetic } from "./magnetic";
 import { ProblemCarousel } from "./problem-carousel";
@@ -46,14 +47,14 @@ export function Hero({ graph }: { graph: UniverseGraph }) {
         </h1>
 
         <p className="fade-up mt-8 max-w-xl text-lg leading-relaxed text-[#f4efe9]/70 sm:text-xl" style={cssVars({ "--fade-delay": "700ms" })}>
-          {hero.sub}
+          <T>{hero.sub}</T>
         </p>
 
         <div className="fade-up mt-9 flex flex-wrap justify-center gap-3" style={cssVars({ "--fade-delay": "850ms" })}>
           <Magnetic>
             <Button asChild size="lg" variant="brand" className="h-14 px-8 text-[17px] shadow-[0_10px_40px_-10px_rgba(239,87,43,0.8)]">
               <Link href={hero.primary.href}>
-                {hero.primary.label} <ArrowUpRightIcon />
+                <T>{hero.primary.label}</T> <ArrowUpRightIcon />
               </Link>
             </Button>
           </Magnetic>
@@ -64,7 +65,9 @@ export function Hero({ graph }: { graph: UniverseGraph }) {
               variant="outline"
               className="h-14 border-white/20 bg-white/5 px-8 text-[17px] text-white backdrop-blur hover:bg-white/15"
             >
-              <Link href={hero.secondary.href}>{hero.secondary.label}</Link>
+              <Link href={hero.secondary.href}>
+                <T>{hero.secondary.label}</T>
+              </Link>
             </Button>
           </Magnetic>
         </div>
@@ -105,8 +108,12 @@ export function IWantTo() {
               >
                 <Icon className="size-14 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-12" strokeWidth={1.4} aria-hidden="true" />
                 <div>
-                  <h3 className="font-display text-[2.4rem] leading-[0.95] font-black tracking-tight">{title}</h3>
-                  <p className="mt-3 max-w-[26ch] text-[15px] opacity-80">{who}</p>
+                  <h3 className="font-display text-[2.4rem] leading-[0.95] font-black tracking-tight">
+                    <T>{title}</T>
+                  </h3>
+                  <p className="mt-3 max-w-[26ch] text-[15px] opacity-80">
+                    <T>{who}</T>
+                  </p>
                   <span className="mt-8 flex size-16 items-center justify-center rounded-full bg-signal text-signal-foreground transition-transform duration-500 group-hover:scale-110 group-hover:rotate-45">
                     <ArrowUpRightIcon className="size-7" aria-hidden="true" />
                   </span>
@@ -175,12 +182,16 @@ export function Statement({ graph }: { graph: UniverseGraph }) {
       </Reveal>
       <div className="mt-14 grid gap-12 lg:grid-cols-[1fr_auto] lg:items-end">
         <Reveal delay={100}>
-          <p className="max-w-xl text-lg leading-relaxed text-[#f4f2f2]/80">{statement.body}</p>
+          <p className="max-w-xl text-lg leading-relaxed text-[#f4f2f2]/80">
+            <T>{statement.body}</T>
+          </p>
         </Reveal>
         <dl className="grid grid-cols-3 gap-6 sm:gap-14">
           {stats.map((s, i) => (
             <Reveal key={s.label} delay={150 + i * 90} className="flex flex-col-reverse">
-              <dt className="mt-2 font-mono text-[11px] tracking-[0.12em] text-[#f4f2f2]/60 uppercase">{s.label}</dt>
+              <dt className="mt-2 font-mono text-[11px] tracking-[0.12em] text-[#f4f2f2]/60 uppercase">
+                <T>{s.label}</T>
+              </dt>
               <dd className="display text-[clamp(2.25rem,4.2vw,3.75rem)] text-white tabular-nums">
                 <CountUp value={s.value} />
               </dd>
@@ -238,7 +249,7 @@ export function Trust() {
     <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8" aria-labelledby="trust-title">
       <Reveal>
         <h2 id="trust-title" className="font-mono text-xs tracking-[0.16em] text-muted-foreground uppercase">
-          {trust.title}
+          <T>{trust.title}</T>
         </h2>
       </Reveal>
       <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -254,8 +265,12 @@ export function Trust() {
                 <span className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-foreground">
                   <Icon className="size-5" aria-hidden="true" />
                 </span>
-                <h3 className="mt-5 font-display text-xl font-extrabold tracking-tight">{item.title}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{item.body}</p>
+                <h3 className="mt-5 font-display text-xl font-extrabold tracking-tight">
+                  <T>{item.title}</T>
+                </h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
+                  <T>{item.body}</T>
+                </p>
             </Reveal>
           );
         })}
@@ -284,8 +299,12 @@ export function Faq() {
           <Accordion type="single" collapsible className="border-t border-current/15">
             {faq.items.map((item, i) => (
               <AccordionItem key={item.q} value={`q${i}`}>
-                <AccordionTrigger>{item.q}</AccordionTrigger>
-                <AccordionContent>{item.a}</AccordionContent>
+                <AccordionTrigger>
+                  <T>{item.q}</T>
+                </AccordionTrigger>
+                <AccordionContent>
+                  <T>{item.a}</T>
+                </AccordionContent>
               </AccordionItem>
             ))}
           </Accordion>
@@ -315,7 +334,7 @@ export function FinalCta() {
             href={finalCta.button.href}
             className="group inline-flex items-center gap-4 rounded-full bg-signal py-3 pr-3 pl-8 font-display text-xl font-extrabold text-signal-foreground shadow-[0_20px_50px_-20px_rgba(255,214,10,0.9)] transition-transform hover:scale-[1.03]"
           >
-            {finalCta.button.label}
+            <T>{finalCta.button.label}</T>
             <span className="flex size-12 items-center justify-center rounded-full bg-[#121110] text-signal transition-transform duration-300 group-hover:rotate-45">
               <ArrowUpRightIcon className="size-5" aria-hidden="true" />
             </span>

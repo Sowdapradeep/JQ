@@ -14,7 +14,11 @@ import {
  * Pages still load the user themselves; this is only the fast redirect.
  */
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-pathname", `${request.nextUrl.pathname}${request.nextUrl.search}`);
+  const nextRequest = { headers: requestHeaders };
+
+  let response = NextResponse.next({ request: nextRequest });
   let signedIn = Boolean(testAuthIdFromCookie(request.cookies.get(TEST_AUTH_COOKIE)?.value));
 
   if (!signedIn && supabaseConfigured()) {
@@ -26,7 +30,7 @@ export async function proxy(request: NextRequest) {
           getAll: () => request.cookies.getAll(),
           setAll: (toSet) => {
             toSet.forEach(({ name, value }) => request.cookies.set(name, value));
-            response = NextResponse.next({ request });
+            response = NextResponse.next({ request: nextRequest });
             toSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
           },
         },

@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 
 /** Signs in with the test-only form and lands on `path`, finishing onboarding on the way if this account is new. */
 export async function signInTo(page: Page, name: string, path = "/profile") {
+  await page.context().clearCookies();
   await page.goto(`/sign-in?next=${encodeURIComponent(path)}`);
   await page.getByLabel("Test sign-in (development only)").fill(name);
   await page.getByRole("button", { name: "Test sign-in" }).click();
@@ -10,13 +11,28 @@ export async function signInTo(page: Page, name: string, path = "/profile") {
   await expect(page).toHaveURL(new RegExp(`${path.replace(/[/]/g, "\\/")}$`), { timeout: 20_000 });
 }
 
-/** A brand-new account is asked for skills and interests first; pick one of each and carry on. */
+/** A brand-new account must complete onboarding first; fill the required fields and carry on. */
 export async function finishOnboardingIfAsked(page: Page) {
   await page.waitForURL((u) => !u.pathname.startsWith("/sign-in"));
   if (!new URL(page.url()).pathname.startsWith("/welcome")) return;
-  await page.getByRole("group", { name: "Your skills" }).getByText("Web development").click();
-  await page.getByRole("group", { name: "Your interests" }).getByText("Transport").click();
+
+  const uniqueHandle = `user_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const fullNameInput = page.getByLabel("Full Name *");
+  if (!(await fullNameInput.inputValue()).trim()) await fullNameInput.fill("Test Member");
+  await page.getByLabel("Username *").fill(uniqueHandle);
+  await page.getByLabel("Phone Number *").fill("+91 98765 43210");
+  await page.getByLabel("Email *").fill(`${uniqueHandle}@example.com`);
+  await page.getByLabel("Address *").fill("42 Anna Salai");
+  await page.getByLabel("City *").fill("Chennai");
+  await page.getByLabel("Country *").fill("India");
+  await page.getByRole("button", { name: /Next: Profession & Skills/i }).click();
+
+  await page.getByLabel("Current Profession / Status *").fill("Software Engineer");
+  await page.getByRole("group", { name: /Your skills/i }).getByText("Web development").click();
+  await page.getByRole("group", { name: /Your interests/i }).getByText("Transport").click();
+  await page.getByRole("group", { name: "Languages" }).getByRole("button", { name: "English", exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/welcome"), { timeout: 20_000 });
 }
 
 export async function signOut(page: Page) {

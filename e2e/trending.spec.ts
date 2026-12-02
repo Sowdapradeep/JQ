@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { postProblem, signInTo } from "./helpers";
+import { postProblem, signInTo, signOut } from "./helpers";
 
 // Ordering rules (recency, 7-day cut-off, weights) are covered in src/core/trending.test.ts.
 test("the Trending tab ranks the Problem more people faced first", async ({ page }, testInfo) => {
@@ -16,6 +16,7 @@ test("the Trending tab ranks the Problem more people faced first", async ({ page
   const busyPath = await postProblem(page, busy);
 
   const face = async (who: string, path: string) => {
+    await signOut(page);
     await signInTo(page, `${who} ${run}`, path);
     await page.getByRole("button", { name: "I face this too" }).click();
     await expect(page.getByText("You face this too.")).toBeVisible();

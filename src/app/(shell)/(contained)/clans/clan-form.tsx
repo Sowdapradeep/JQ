@@ -8,7 +8,13 @@ import { cn } from "@/ui/cn";
 import type { FormState } from "../problems/actions";
 import { Field, formCard, input } from "../problems/problem-form";
 
-export function ClanForm({ action }: { action: (prev: FormState, formData: FormData) => Promise<FormState> }) {
+export function ClanForm({
+  action,
+  domains = [],
+}: {
+  action: (prev: FormState, formData: FormData) => Promise<FormState>;
+  domains?: string[];
+}) {
   const [state, formAction, pending] = useActionState(action, { errors: {}, values: {}, attempt: 0 });
   const v = state.values;
   const e = state.errors;
@@ -17,6 +23,11 @@ export function ClanForm({ action }: { action: (prev: FormState, formData: FormD
   return (
     // React resets a form after its action runs; a new key per attempt re-creates it with what was typed.
     <form key={state.attempt} action={formAction} className={formCard} noValidate>
+      <datalist id="new-clan-domains">
+        {domains.map((d) => (
+          <option key={d} value={d} />
+        ))}
+      </datalist>
       <Field id="name" label="Clan name" hint="Short and memorable. For example: Bus Fixers" error={e.name}>
         <input
           id="name"
@@ -25,6 +36,19 @@ export function ClanForm({ action }: { action: (prev: FormState, formData: FormD
           maxLength={CLAN_LIMITS.name.max}
           className={cn(input, "font-display text-xl font-extrabold tracking-tight")}
           {...errProps("name")}
+        />
+      </Field>
+
+      <Field id="domain" label="Problem domain (optional)" hint="For example: Education, Transport, Water, Health" error={e.domain}>
+        <input
+          id="domain"
+          name="domain"
+          list="new-clan-domains"
+          defaultValue={v.domain}
+          maxLength={CLAN_LIMITS.domain.max}
+          placeholder="e.g. Transport"
+          className={input}
+          {...errProps("domain")}
         />
       </Field>
 

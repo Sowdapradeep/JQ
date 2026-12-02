@@ -1,12 +1,11 @@
 import {
   CompassIcon,
-  FlameIcon,
+  LayersIcon,
   type LucideIcon,
+  NewspaperIcon,
   OrbitIcon,
-  ShieldCheckIcon,
   SlidersHorizontalIcon,
   UsersIcon,
-  BookOpenIcon,
   GemIcon,
 } from "lucide-react";
 
@@ -34,16 +33,15 @@ export type NavItem = {
 };
 
 export const PRIMARY_NAV: NavItem[] = [
-  { href: "/", label: "Discover", icon: CompassIcon, exact: true, matches: ["/problems"] },
-  { href: "/trending", label: "Trending", icon: FlameIcon },
-  { href: "/validated", label: "Validated", icon: ShieldCheckIcon },
+  { href: "/", label: "Discover", icon: CompassIcon, exact: true },
+  { href: "/feed", label: "Feed", icon: NewspaperIcon },
+  { href: "/problems", label: "Problems", icon: LayersIcon, matches: ["/problems", "/trending", "/validated", "/for-you"] },
   { href: "/clans", label: "Clans", icon: UsersIcon },
   { href: "/treasure-hunt", label: "Treasure Hunt", short: "Treasure", icon: GemIcon },
   { href: "/universe", label: "Problem Universe", short: "Universe", icon: OrbitIcon },
 ];
 
 export const SECONDARY_NAV: NavItem[] = [
-  { href: "/methodology", label: "How it works", icon: BookOpenIcon },
   { href: "/settings", label: "Settings", icon: SlidersHorizontalIcon },
 ];
 

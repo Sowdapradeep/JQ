@@ -12,6 +12,7 @@ import { getDb } from "@/server/db";
 import { buttonVariants } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/layout";
+import { T } from "@/i18n/t";
 import { formatReward } from "./reward";
 
 export const metadata: Metadata = { title: "Treasure Hunt", description: pages.hunt.description };
@@ -33,7 +34,7 @@ async function HuntList() {
           >
             <div className="flex items-start justify-between gap-3">
               <span className={cn("rounded-full px-3 py-1 font-mono text-[10px] tracking-wider uppercase", h.status === "open" ? "bg-signal text-signal-foreground" : "bg-white/10")}>
-                {copy.status[h.status]}
+                <T>{copy.status[h.status]}</T>
               </span>
               <span className={cn("font-display text-3xl font-black tracking-tight", h.status === "completed" ? "text-foreground" : "text-[#ffd60a]")}>{formatReward(h.reward)}</span>
             </div>
@@ -47,7 +48,7 @@ async function HuntList() {
             </div>
             <div className="flex items-center justify-between font-mono text-[11px] tracking-wider uppercase opacity-70">
               <span>
-                {h.poster.name} · {copy.applications(h.applications)}
+                {h.poster.name} · <T>{copy.applications(h.applications)}</T>
               </span>
               <ArrowUpRightIcon className="size-5 transition-transform duration-500 group-hover:rotate-45" aria-hidden="true" />
             </div>
@@ -64,18 +65,23 @@ export default function TreasureHuntPage() {
     <>
       <PageHero
         tone="gold"
+        backdropImage="/images/hero-treasure.jpg"
         eyebrow={copy.eyebrow}
         headline={copy.headline}
         description={
           <>
-            <p>{copy.description}</p>
-            <p className="mt-2 text-base opacity-80">{copy.paymentNote}</p>
+            <p>
+              <T>{copy.description}</T>
+            </p>
+            <p className="mt-2 text-base opacity-80">
+              <T>{copy.paymentNote}</T>
+            </p>
           </>
         }
         sticker={{ kind: "burst", label: "₹ $ €" }}
         actions={
           <Link href="/treasure-hunt/new" className={cn(buttonVariants({ size: "lg" }), "h-14 bg-[#ffc94d] px-8 text-[17px] text-[#14100a] hover:bg-[#ffd772]")}>
-            <PlusIcon /> {copy.post}
+            <PlusIcon /> <T>{copy.post}</T>
           </Link>
         }
       />
