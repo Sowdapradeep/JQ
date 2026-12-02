@@ -56,19 +56,22 @@ const REASON_LABELS: Record<string, string> = {
 export function FeedComposerBar({ viewer }: { viewer: Viewer }) {
   const t = useT();
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-[24px] border border-foreground/10 bg-card p-4 shadow-xs sm:flex-nowrap sm:px-5 sm:py-4">
-      <Avatar src={viewer?.avatarUrl ?? null} name={viewer?.name ?? "?"} size="md" />
-      <Link
-        href={viewer ? "/problems/new" : "/sign-in?next=/problems/new"}
-        className="flex h-11 min-w-0 flex-1 items-center rounded-full border border-foreground/12 bg-muted/45 px-4 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-muted/75 hover:text-foreground"
-      >
-        <span className="truncate">{t("Notice a real-world problem worth fixing?")}</span>
-      </Link>
-      <Button asChild variant="brand" size="default" className="w-full shrink-0 sm:w-auto">
-        <Link href={viewer ? "/problems/new" : "/sign-in?next=/problems/new"}>
-          <PlusIcon /> {t("Share a problem")}
+    <div className="pointer-events-none fixed inset-x-3 bottom-4 z-40 flex justify-center sm:inset-x-5 sm:bottom-6">
+      <div className="pointer-events-auto flex w-full max-w-[42rem] items-center gap-2.5 rounded-full border border-black/10 bg-background/92 p-2 pl-2.5 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:gap-3 dark:border-white/15">
+        <Avatar src={viewer?.avatarUrl ?? null} name={viewer?.name ?? "?"} size="md" className="shrink-0" />
+        <Link
+          href={viewer ? "/problems/new" : "/sign-in?next=/problems/new"}
+          className="flex h-10 min-w-0 flex-1 items-center rounded-full border border-foreground/12 bg-muted/45 px-3.5 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-muted/75 hover:text-foreground sm:px-4"
+        >
+          <span className="truncate">{t("Notice a real-world problem worth fixing?")}</span>
         </Link>
-      </Button>
+        <Button asChild variant="brand" size="default" className="h-10 shrink-0 px-3.5 sm:px-5">
+          <Link href={viewer ? "/problems/new" : "/sign-in?next=/problems/new"} aria-label={t("Share a problem")}>
+            <PlusIcon />
+            <span className="hidden sm:inline">{t("Share a problem")}</span>
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }

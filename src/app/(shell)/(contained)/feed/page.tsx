@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ChevronDownIcon, ClockIcon, FlameIcon, InboxIcon, PlusIcon, SparklesIcon } from "lucide-react";
+import { ChevronDownIcon, ClockIcon, FlameIcon, InboxIcon, MessageCircleIcon, SparklesIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import { enrichProblemsForFeed } from "@/core/feed";
 import { listForYou } from "@/core/follows";
@@ -11,14 +11,13 @@ import { AreaBar, emptyIn } from "@/features/feed/area-bar";
 import { FeedComposerBar, SocialFeedCard } from "@/features/feed/social-feed-card";
 import { Reveal } from "@/features/landing/reveal";
 import { PageBody } from "@/features/page/page-body";
-import { PageHero } from "@/features/page/page-hero";
 import { T } from "@/i18n/t";
 import { readArea } from "@/server/area";
 import { getSignedInUser } from "@/server/auth";
 import { signInUrl } from "@/server/auth-config";
 import { cachedLatest, cachedTrending } from "@/server/cached";
 import { getDb } from "@/server/db";
-import { Button, buttonVariants } from "@/ui/button";
+import { Button } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { EmptyState } from "@/ui/layout";
 import { Skeleton } from "@/ui/skeleton";
@@ -44,7 +43,7 @@ function parseSort(raw: unknown): FeedSort {
 function SocialFeedSkeleton() {
   return (
     <div className="mx-auto grid w-full max-w-[44rem] gap-5">
-      <Skeleton className="h-[76px] w-full rounded-[24px]" />
+      <Skeleton className="h-12 w-full rounded-full" />
       {Array.from({ length: 3 }, (_, i) => (
         <Skeleton key={i} className="h-72 w-full rounded-[24px]" />
       ))}
@@ -52,31 +51,40 @@ function SocialFeedSkeleton() {
   );
 }
 
-function SortTabs({ current }: { current: FeedSort }) {
+function FeedTopControls({ current }: { current: FeedSort }) {
   return (
-    <nav
-      aria-label="Feed sort"
-      className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur"
-    >
-      {SORT_TABS.map((tab) => {
-        const Icon = tab.icon;
-        const active = tab.id === current;
-        return (
-          <Link
-            key={tab.id}
-            href={tab.href}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4",
-              active ? "bg-[#f4efe9] text-[#121110]" : "text-[#f4efe9]/75 hover:text-white",
-            )}
-          >
-            <Icon className={cn("size-4", active && "text-brand")} aria-hidden="true" />
-            <T>{tab.label}</T>
-          </Link>
-        );
-      })}
-    </nav>
+    <div className="flex flex-wrap items-center justify-between gap-2.5">
+      <nav
+        aria-label="Feed sort"
+        className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-foreground/10 bg-muted/60 p-1"
+      >
+        {SORT_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = tab.id === current;
+          return (
+            <Link
+              key={tab.id}
+              href={tab.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors",
+                active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              <Icon className={cn("size-4", active && "text-brand")} aria-hidden="true" />
+              <T>{tab.label}</T>
+            </Link>
+          );
+        })}
+      </nav>
+
+      <Button asChild variant="outline" size="sm" className="h-10 rounded-full px-4">
+        <Link href="/chat">
+          <MessageCircleIcon className="size-4 text-brand" />
+          <T>Chats</T>
+        </Link>
+      </Button>
+    </div>
   );
 }
 
@@ -93,8 +101,8 @@ async function FeedStream({ searchParams }: { searchParams: PageProps<"/feed">["
 
   if (sort === "for-you" && !viewer) {
     return (
-      <div className="mx-auto grid w-full max-w-[44rem] gap-5">
-        <FeedComposerBar viewer={null} />
+      <div className="mx-auto grid w-full max-w-[44rem] gap-5 pb-24">
+        <FeedTopControls current={sort} />
         <EmptyState
           icon={<SparklesIcon />}
           title={pages.forYou.signedOut}
@@ -106,6 +114,7 @@ async function FeedStream({ searchParams }: { searchParams: PageProps<"/feed">["
             </Button>
           }
         />
+        <FeedComposerBar viewer={null} />
       </div>
     );
   }
@@ -134,8 +143,8 @@ async function FeedStream({ searchParams }: { searchParams: PageProps<"/feed">["
     : null;
 
   return (
-    <div className="mx-auto grid w-full max-w-[44rem] gap-5">
-      <FeedComposerBar viewer={viewerSummary} />
+    <div className="mx-auto grid w-full max-w-[44rem] gap-5 pb-24">
+      <FeedTopControls current={sort} />
 
       {sort !== "for-you" && <AreaBar area={area} basePath={basePath} />}
 
@@ -172,39 +181,18 @@ async function FeedStream({ searchParams }: { searchParams: PageProps<"/feed">["
           )}
         </div>
       )}
+
+      <FeedComposerBar viewer={viewerSummary} />
     </div>
   );
 }
 
-async function HeroTabs({ searchParams }: { searchParams: PageProps<"/feed">["searchParams"] }) {
-  const params = await searchParams;
-  return <SortTabs current={parseSort(params.sort)} />;
-}
-
 export default function FeedPage({ searchParams }: PageProps<"/feed">) {
-  const copy = pages.feed;
   return (
-    <>
-      <PageHero
-        tone="night"
-        eyebrow={copy.eyebrow}
-        headline={copy.headline}
-        description={copy.description}
-        actions={
-          <Link href="/problems/new" className={buttonVariants({ variant: "signal", size: "lg" })}>
-            <PlusIcon /> <T>{copy.composerAction}</T>
-          </Link>
-        }
-      >
-        <Suspense fallback={<SortTabs current="latest" />}>
-          <HeroTabs searchParams={searchParams} />
-        </Suspense>
-      </PageHero>
-      <PageBody>
-        <Suspense fallback={<SocialFeedSkeleton />}>
-          <FeedStream searchParams={searchParams} />
-        </Suspense>
-      </PageBody>
-    </>
+    <PageBody className="pt-24 pb-12 sm:pt-28 lg:pt-28 lg:pb-16">
+      <Suspense fallback={<SocialFeedSkeleton />}>
+        <FeedStream searchParams={searchParams} />
+      </Suspense>
+    </PageBody>
   );
 }

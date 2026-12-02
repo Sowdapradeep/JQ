@@ -671,3 +671,25 @@ export const invites = pgTable("invites", {
   invitedBy: uuid("invited_by").references(() => users.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
 }).enableRLS();
+
+/** Direct 1-on-1 chat messages between Connectify members (friends, colleagues, peers). */
+export const directMessages = pgTable(
+  "direct_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    senderId: uuid("sender_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    recipientId: uuid("recipient_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    readAt: timestamp("read_at", { withTimezone: true, precision: 3 }),
+    createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("direct_messages_pair_time_idx").on(t.senderId, t.recipientId, t.createdAt, t.id),
+    index("direct_messages_inbox_idx").on(t.recipientId, t.readAt, t.createdAt),
+    check("direct_messages_not_self", sql`${t.senderId} <> ${t.recipientId}`),
+  ],
+).enableRLS();

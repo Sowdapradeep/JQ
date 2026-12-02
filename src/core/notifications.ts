@@ -23,6 +23,7 @@ export const NOTIFICATION_TYPES = {
   hunt_submitted: { label: "Work is submitted on your Precious Problem" },
   hunt_accepted: { label: "Your Treasure Hunt work is accepted" },
   hunt_sent_back: { label: "Your Treasure Hunt work is sent back" },
+  direct_message: { label: "A direct message from a friend or colleague" },
   account_warning: { label: "A warning from the Connectify team" },
 } as const;
 

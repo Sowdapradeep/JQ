@@ -4,6 +4,7 @@ import { PlusIcon } from "lucide-react";
 import { landing } from "@/config/landing";
 import { Button } from "@/ui/button";
 import { TooltipProvider } from "@/ui/tooltip";
+import { ChatButton } from "./chat-button";
 import { CommandPalette } from "./command-palette";
 import { MobileNav, PillNavLinks } from "./nav";
 import { NotificationBell } from "./notification-bell";
@@ -39,6 +40,7 @@ export function SiteNav() {
         <PillNavLinks />
         <div className="ml-auto flex items-center gap-1 lg:ml-2">
           <CommandPalette />
+          <ChatButton />
           <NotificationBell />
           <span className="hidden sm:inline-flex">
             <LanguageSelect />

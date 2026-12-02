@@ -453,4 +453,58 @@ export const TRANSLATIONS: Record<string, Translation> = {
   "Read more": { ta: "மேலும் படிக்க", hi: "और पढ़ें" },
   "Show less": { ta: "சுருக்கு", hi: "कम दिखाएँ" },
   "Load more posts": { ta: "மேலும் பதிவுகளை ஏற்று", hi: "और पोस्ट लोड करें" },
+
+  // Chat Workspace
+  Chats: { ta: "உரையாடல்கள்", hi: "चैट" },
+  chats: { ta: "உரையாடல்கள்", hi: "चैट" },
+  "Open all chats": { ta: "அனைத்தையும் திற", hi: "सभी चैट खोलें" },
+  "Open chat workspace": { ta: "உரையாடல் பகுதியைத் திற", hi: "चैट वर्कस्पेस खोलें" },
+  "Sign in to chat with friends, colleagues & clans": {
+    ta: "நண்பர்கள், சக பணியாளர்கள் மற்றும் குழுக்களுடன் பேச உள்நுழையவும்",
+    hi: "दोस्तों, सहकर्मियों और समूहों से चैट करने के लिए साइन इन करें",
+  },
+  "Direct messages": { ta: "நேரடிச் செய்திகள்", hi: "सीधे संदेश" },
+  "Friends & Colleagues": { ta: "நண்பர்கள் & சக பணியாளர்கள்", hi: "दोस्त और सहकर्मी" },
+  "Clan chats": { ta: "குழு உரையாடல்கள்", hi: "समूह चैट" },
+  "Clan chat": { ta: "குழு உரையாடல்", hi: "समूह चैट" },
+  "Search Connectify members or join a Clan to start chatting.": {
+    ta: "பேச தொடங்க Connectify உறுப்பினர்களைத் தேடுங்கள் அல்லது ஒரு குழுவில் சேருங்கள்.",
+    hi: "चैट शुरू करने के लिए Connectify सदस्यों को खोजें या किसी समूह से जुड़ें।",
+  },
+  "Back to feed": { ta: "ஊட்டத்திற்குத் திரும்பு", hi: "फ़ीड पर वापस जाएँ" },
+  "Search friends, colleagues, clans…": {
+    ta: "நண்பர்கள், சக பணியாளர்கள், குழுக்களைத் தேடு…",
+    hi: "दोस्त, सहकर्मी, समूह खोजें…",
+  },
+  All: { ta: "அனைத்தும்", hi: "सभी" },
+  Friends: { ta: "நண்பர்கள்", hi: "दोस्त" },
+  Colleagues: { ta: "சக பணியாளர்கள்", hi: "सहकर्मी" },
+  "Mutual friend": { ta: "பரஸ்பர நண்பர்", hi: "आपसी दोस्त" },
+  Following: { ta: "பின்தொடர்கிறீர்கள்", hi: "फ़ॉलो कर रहे हैं" },
+  Follower: { ta: "பின்தொடர்பவர்", hi: "फ़ॉलोअर" },
+  "Searching members…": { ta: "உறுப்பினர்களைத் தேடுகிறது…", hi: "सदस्यों को खोज रहे हैं…" },
+  "People on Connectify": { ta: "Connectify உறுப்பினர்கள்", hi: "Connectify पर लोग" },
+  "No matching people found.": { ta: "பொருந்தும் நபர்கள் யாரும் இல்லை.", hi: "कोई मिलता व्यक्ति नहीं मिला।" },
+  "Your Chats": { ta: "உங்கள் உரையாடல்கள்", hi: "आपकी चैट" },
+  "Pick a friend, colleague, or Clan chat from the left — or search for someone by name to start a conversation.": {
+    ta: "இடப்பக்கத்தில் உள்ள நண்பர், சக பணியாளர் அல்லது குழு உரையாடலைத் தேர்ந்தெடுக்கவும் — அல்லது பெயரைத் தேடிப் பேசத் தொடங்குங்கள்.",
+    hi: "बाईं ओर से किसी दोस्त, सहकर्मी या समूह चैट को चुनें — या बातचीत शुरू करने के लिए नाम से खोजें।",
+  },
+  "Type a name above to message anyone, follow people as Friends, or join a Clan to chat with Colleagues and Teams.": {
+    ta: "யாருக்கும் செய்தி அனுப்ப மேலே பெயரைத் தட்டச்சு செய்யவும், நண்பர்களாகப் பின்தொடரவும், அல்லது குழுவில் சேரவும்.",
+    hi: "किसी को भी संदेश भेजने के लिए ऊपर नाम लिखें, दोस्तों के रूप में फ़ॉलो करें, या समूह से जुड़ें।",
+  },
+  "Direct message": { ta: "நேரடிச் செய்தி", hi: "सीधा संदेश" },
+  Profile: { ta: "சுயவிவரம்", hi: "प्रोफ़ाइल" },
+  "Open room": { ta: "அறையைத் திற", hi: "कमरा खोलें" },
+  "No messages yet. Say hello to start the conversation.": {
+    ta: "இன்னும் செய்திகள் இல்லை. உரையாடலைத் தொடங்க வணக்கம் சொல்லுங்கள்.",
+    hi: "अभी कोई संदेश नहीं है। बातचीत शुरू करने के लिए नमस्ते कहें।",
+  },
+  "No messages in this Clan room yet. Start the discussion.": {
+    ta: "இந்தக் குழு அறையில் இன்னும் செய்திகள் இல்லை. விவாதத்தைத் தொடங்குங்கள்.",
+    hi: "इस समूह कमरे में अभी कोई संदेश नहीं है। चर्चा शुरू करें।",
+  },
+  "Write a message…": { ta: "செய்தி எழுதுங்கள்…", hi: "संदेश लिखें…" },
+  Send: { ta: "அனுப்பு", hi: "भेजें" },
 };
