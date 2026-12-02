@@ -41,10 +41,11 @@ async function createDb(): Promise<Db> {
   // prepare:false is required by Supabase's connection pooler. The pooler hands out only a few
   // server connections at a time (small plans); opening more than it has made pages hang (Day 6),
   // so keep a small pool, free idle connections quickly, and fail fast instead of waiting forever.
+  const isVercel = Boolean(process.env.VERCEL);
   const client = postgres(url, {
     prepare: false,
-    max: Number(process.env.DB_POOL_MAX ?? 4),
-    idle_timeout: 20,
+    max: Number(process.env.DB_POOL_MAX ?? (isVercel ? 1 : 4)),
+    idle_timeout: isVercel ? 5 : 20,
     connect_timeout: 15,
   });
   return drizzle(client, { schema }) as unknown as Db;
