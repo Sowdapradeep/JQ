@@ -39,7 +39,7 @@ export function FeedTabs({ current, className, tone = "light" }: { current: Feed
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors sm:px-4",
+              "inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:h-10 sm:gap-1.5 sm:px-4 sm:text-sm",
               tone === "light" &&
                 (active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"),
               tone === "dark" && (active ? "bg-[#f4efe9] text-[#121110]" : "text-[#f4efe9]/75 hover:text-white"),
@@ -69,12 +69,12 @@ export function FeedHeader({
 }) {
   const Heading = level === 1 ? "h1" : "h2";
   return (
-    <header className="flex flex-col gap-5 border-b border-foreground/15 pb-8 md:flex-row md:items-end md:justify-between">
-      <div className="grid gap-3">
-        <Heading className="display text-[clamp(2.1rem,3.8vw,3.25rem)] lowercase">
+    <header className="flex flex-col gap-4 border-b border-foreground/15 pb-5 sm:gap-5 sm:pb-8 md:flex-row md:items-end md:justify-between">
+      <div className="grid gap-2 sm:gap-3">
+        <Heading className="display text-[clamp(1.6rem,6vw,3.25rem)] lowercase">
           <T>{title}</T>
         </Heading>
-        <p className="max-w-xl text-[17px] text-muted-foreground text-pretty">
+        <p className="max-w-xl text-[15px] text-muted-foreground text-pretty sm:text-[17px]">
           {typeof description === "string" ? <T>{description}</T> : description}
         </p>
       </div>

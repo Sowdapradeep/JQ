@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { HeroTone } from "@/config/pages";
 import { SplitText, SplitWord } from "@/features/landing/split-text";
 import { T } from "@/i18n/t";
@@ -118,20 +119,30 @@ export function PageHero({
       )}
     >
       {/* Cosmic / section-themed backdrop artwork */}
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={backdropImage}
-        alt=""
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute inset-0 size-full object-cover",
-          backdropImage.endsWith(".svg")
-            ? tone === "signal"
-              ? "opacity-20 mix-blend-multiply"
-              : "opacity-85 mix-blend-screen"
-            : "object-right opacity-95",
-        )}
-      />
+      {backdropImage.endsWith(".svg") ? (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- lightweight inline SVG backdrop */}
+          <img
+            src={backdropImage}
+            alt=""
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-0 size-full object-cover",
+              tone === "signal" ? "opacity-20 mix-blend-multiply" : "opacity-85 mix-blend-screen",
+            )}
+          />
+        </>
+      ) : (
+        <Image
+          src={backdropImage}
+          alt=""
+          aria-hidden="true"
+          fill
+          priority
+          sizes="100vw"
+          className="pointer-events-none object-cover object-right opacity-95"
+        />
+      )}
       {!backdropImage.endsWith(".svg") && (
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/70 via-black/30 to-transparent" />
       )}
@@ -139,19 +150,19 @@ export function PageHero({
 
       <div
         className={cn(
-          "relative mx-auto grid max-w-6xl gap-10 px-5 sm:px-8",
-          size === "lg" ? "pt-28 pb-12 sm:pt-36 sm:pb-16 lg:pb-20" : "pt-24 pb-8 sm:pt-28 sm:pb-10",
+          "relative mx-auto grid max-w-6xl gap-6 px-4 sm:gap-10 sm:px-8",
+          size === "lg" ? "pt-20 pb-8 sm:pt-36 sm:pb-16 lg:pb-20" : "pt-18 pb-6 sm:pt-28 sm:pb-10",
           aside && "lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)] lg:items-end",
         )}
       >
         <div className="min-w-0">
           {top && (
-            <div className="fade-up mb-6" style={cssVars({ "--fade-delay": "80ms" })}>
+            <div className="fade-up mb-4 sm:mb-6" style={cssVars({ "--fade-delay": "80ms" })}>
               {top}
             </div>
           )}
           {badge && (
-            <div className="fade-up mb-5" style={cssVars({ "--fade-delay": "120ms" })}>
+            <div className="fade-up mb-3.5 sm:mb-5" style={cssVars({ "--fade-delay": "120ms" })}>
               {badge}
             </div>
           )}
@@ -161,8 +172,8 @@ export function PageHero({
               aria-label={headline.label}
               className={cn(
                 "display lowercase",
-                badge || top ? "mt-2" : "mt-0",
-                size === "lg" ? "text-[clamp(2.5rem,5vw,4.5rem)]" : "text-[clamp(2.2rem,4vw,3.5rem)]",
+                badge || top ? "mt-1.5 sm:mt-2" : "mt-0",
+                size === "lg" ? "text-[clamp(1.85rem,7.2vw,4.5rem)]" : "text-[clamp(1.6rem,6vw,3.5rem)]",
               )}
             >
               <SplitText text={headline.plain} />{" "}
@@ -175,8 +186,8 @@ export function PageHero({
               aria-label={title}
               className={cn(
                 "display text-balance break-words",
-                badge || top ? "mt-2" : "mt-0",
-                size === "lg" ? "text-[clamp(2.2rem,4.2vw,3.75rem)] leading-[1.02]" : "text-[clamp(2rem,3.6vw,3rem)] leading-[1.02]",
+                badge || top ? "mt-1.5 sm:mt-2" : "mt-0",
+                size === "lg" ? "text-[clamp(1.65rem,6vw,3.75rem)] leading-[1.04]" : "text-[clamp(1.45rem,5.2vw,3rem)] leading-[1.04]",
               )}
             >
               <SplitText text={title} />
@@ -185,19 +196,19 @@ export function PageHero({
 
           {description && (
             <div
-              className={cn("fade-up mt-6 max-w-2xl text-lg leading-relaxed text-pretty sm:text-xl", t.muted)}
+              className={cn("fade-up mt-4 max-w-2xl text-[15px] leading-relaxed text-pretty sm:mt-6 sm:text-xl", t.muted)}
               style={cssVars({ "--fade-delay": "450ms" })}
             >
               {typeof description === "string" ? <T>{description}</T> : description}
             </div>
           )}
           {actions && (
-            <div className="fade-up mt-8 flex flex-wrap items-center gap-3" style={cssVars({ "--fade-delay": "600ms" })}>
+            <div className="fade-up mt-5 flex flex-wrap items-center gap-2.5 sm:mt-8 sm:gap-3" style={cssVars({ "--fade-delay": "600ms" })}>
               {actions}
             </div>
           )}
           {children && (
-            <div className="fade-up mt-8" style={cssVars({ "--fade-delay": "700ms" })}>
+            <div className="fade-up mt-5 sm:mt-8" style={cssVars({ "--fade-delay": "700ms" })}>
               {children}
             </div>
           )}

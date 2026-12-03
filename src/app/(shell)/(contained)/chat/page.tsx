@@ -58,12 +58,19 @@ async function ChatContent({ searchParams }: { searchParams: PageProps<"/chat">[
     }
   }
 
-  return <ChatWorkspace meId={user.id} overview={overview} selection={selection} />;
+  return (
+    <ChatWorkspace
+      meId={user.id}
+      overview={overview}
+      selection={selection}
+      hasExplicitSelection={Boolean(dmParam || roomParam)}
+    />
+  );
 }
 
 export default function ChatPage({ searchParams }: PageProps<"/chat">) {
   return (
-    <PageBody className="pt-24 pb-8 sm:pt-28 lg:pt-28 lg:pb-8">
+    <PageBody className="pt-18 pb-4 sm:pt-28 lg:pt-28 lg:pb-8">
       <Suspense fallback={<ChatSkeleton />}>
         <ChatContent searchParams={searchParams} />
       </Suspense>

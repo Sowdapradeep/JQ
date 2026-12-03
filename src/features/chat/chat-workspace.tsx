@@ -75,10 +75,12 @@ export function ChatWorkspace({
   meId,
   overview,
   selection,
+  hasExplicitSelection = Boolean(selection),
 }: {
   meId: string;
   overview: ChatOverview;
   selection: ActiveSelection;
+  hasExplicitSelection?: boolean;
 }) {
   const t = useT();
 
@@ -177,6 +179,27 @@ export function ChatWorkspace({
     [overview.clanRooms, category, qLower],
   );
 
+  const filteredSuggestedPeople = useMemo(
+    () =>
+      (overview.suggestedPeople ?? []).filter((p) => {
+        if (category === "clans" || category === "colleagues") return false;
+        if (qLower.length >= 2) return false;
+        if (!qLower) return true;
+        return p.name.toLowerCase().includes(qLower) || (p.username?.toLowerCase().includes(qLower) ?? false);
+      }),
+    [overview.suggestedPeople, category, qLower],
+  );
+
+  const filteredSuggestedClans = useMemo(
+    () =>
+      (overview.suggestedClans ?? []).filter((c) => {
+        if (category !== "all" && category !== "clans") return false;
+        if (!qLower) return true;
+        return c.name.toLowerCase().includes(qLower);
+      }),
+    [overview.suggestedClans, category, qLower],
+  );
+
   const TABS: { id: ChatCategory; label: string }[] = [
     { id: "all", label: "All" },
     { id: "friends", label: "Friends" },
@@ -184,10 +207,10 @@ export function ChatWorkspace({
     { id: "clans", label: "Clans" },
   ];
 
-  const showConversationOnMobile = Boolean(selection);
+  const showConversationOnMobile = hasExplicitSelection && Boolean(selection);
 
   return (
-    <div className="grid h-[calc(100vh-9rem)] min-h-[34rem] grid-cols-1 overflow-hidden rounded-[28px] border border-foreground/10 bg-card shadow-[0_18px_40px_-28px_rgba(0,0,0,0.35)] md:grid-cols-[20rem_minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
+    <div className="grid h-[calc(100dvh-6rem)] min-h-[26rem] grid-cols-1 overflow-hidden rounded-[20px] border border-foreground/10 bg-card shadow-[0_18px_40px_-28px_rgba(0,0,0,0.35)] sm:h-[calc(100vh-9rem)] sm:min-h-[34rem] sm:rounded-[28px] md:grid-cols-[20rem_minmax(0,1fr)] lg:grid-cols-[22rem_minmax(0,1fr)]">
       {/* Left sidebar: All chats, Friends, Colleagues, and Clans */}
       <aside
         className={cn(
@@ -395,8 +418,8 @@ export function ChatWorkspace({
             </section>
           )}
 
-          {/* Global member search results to start chatting with anyone */}
-          {qLower.length >= 2 && (
+          {/* Global member search results OR People on Connectify directory when no query */}
+          {qLower.length >= 2 ? (
             <section>
               <p className="px-2 pb-1.5 font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
                 {searching ? t("Searching members…") : t("People on Connectify")}
@@ -431,16 +454,98 @@ export function ChatWorkspace({
                 !searching && <p className="px-3 py-2 text-xs text-muted-foreground">{t("No matching people found.")}</p>
               )}
             </section>
+          ) : (
+            filteredSuggestedPeople.length > 0 && (
+              <section>
+                <p className="px-2 pb-1.5 font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                  {t("People on Connectify")}
+                </p>
+                <ul className="grid gap-1">
+                  {filteredSuggestedPeople.map((person) => {
+                    const active = selection?.kind === "dm" && selection.peer.id === person.id;
+                    return (
+                      <li key={person.id}>
+                        <Link
+                          href={`/chat?dm=${person.id}`}
+                          className={cn(
+                            "flex items-center gap-3 rounded-2xl px-3 py-2 transition-colors",
+                            active ? "bg-brand/12 ring-1 ring-brand/30" : "hover:bg-muted/70",
+                          )}
+                        >
+                          <Avatar src={person.avatarUrl} name={person.name} size="sm" />
+                          <div className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold">{person.name}</span>
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {[person.username ? `@${person.username}` : null, person.profession].filter(Boolean).join(" · ") ||
+                                t("Tap to chat")}
+                            </span>
+                          </div>
+                          <MessageCircleIcon className="size-4 shrink-0 text-muted-foreground" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            )
+          )}
+
+          {/* Clans to discover when not yet in a Clan chat */}
+          {filteredRooms.length === 0 && filteredSuggestedClans.length > 0 && (
+            <section>
+              <p className="px-2 pb-1.5 font-mono text-[10px] font-semibold tracking-wider text-muted-foreground uppercase">
+                {t("Clans")}
+              </p>
+              <ul className="grid gap-1">
+                {filteredSuggestedClans.map((clan) => (
+                  <li key={clan.id}>
+                    <Link
+                      href={`/clans/${clan.slug}`}
+                      className="flex items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-muted/70"
+                    >
+                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+                        <UsersIcon className="size-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{clan.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{t("Join clan to chat")}</span>
+                      </div>
+                      <ExternalLinkIcon className="size-3.5 shrink-0 text-muted-foreground" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
 
           {filteredThreads.length === 0 &&
             filteredRooms.length === 0 &&
             filteredFriends.length === 0 &&
             filteredColleagues.length === 0 &&
+            filteredSuggestedPeople.length === 0 &&
+            filteredSuggestedClans.length === 0 &&
             qLower.length < 2 && (
               <div className="rounded-2xl border border-dashed border-foreground/15 p-4 text-center text-xs text-muted-foreground">
                 <SparklesIcon className="mx-auto mb-2 size-5 text-brand" />
                 <p>{t("Type a name above to message anyone, follow people as Friends, or join a Clan to chat with Colleagues and Teams.")}</p>
+              </div>
+            )}
+
+          {(category === "colleagues" || category === "clans") &&
+            filteredThreads.length === 0 &&
+            filteredColleagues.length === 0 &&
+            filteredRooms.length === 0 &&
+            filteredSuggestedClans.length === 0 && (
+              <div className="rounded-2xl border border-dashed border-foreground/15 p-4 text-center text-xs text-muted-foreground">
+                <UsersIcon className="mx-auto mb-2 size-5 text-brand" />
+                <p>
+                  {category === "colleagues"
+                    ? t("Join a Clan to connect with fellow members as Colleagues.")
+                    : t("Join a Clan to access team and problem chat rooms.")}
+                </p>
+                <Link href="/clans" className="mt-2 inline-flex font-semibold text-brand hover:underline">
+                  {t("Explore Clans")} →
+                </Link>
               </div>
             )}
         </div>
@@ -670,7 +775,13 @@ function ChatConversation({
             aria-label={t("Write a message…")}
             className="h-11 min-w-0 flex-1 rounded-full border border-foreground/15 bg-muted/35 px-4 text-sm outline-none focus:border-brand focus:bg-background"
           />
-          <Button type="submit" variant="brand" size="default" disabled={sending || draft.trim().length === 0}>
+          <Button
+            type="submit"
+            variant="brand"
+            size="default"
+            aria-label={t("Send")}
+            disabled={sending || draft.trim().length === 0}
+          >
             <SendHorizontalIcon />
             <span className="hidden sm:inline">{t("Send")}</span>
           </Button>

@@ -79,7 +79,12 @@ export const problems = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
-  (t) => [index("problems_latest_idx").on(t.createdAt.desc(), t.id.desc())],
+  (t) => [
+    index("problems_latest_idx").on(t.createdAt.desc(), t.id.desc()),
+    index("problems_visible_latest_idx").on(t.createdAt.desc(), t.id.desc()).where(sql`${t.hiddenAt} is null`),
+    index("problems_visible_country_idx").on(t.country, t.createdAt.desc(), t.id.desc()).where(sql`${t.hiddenAt} is null`),
+    index("problems_visible_place_idx").on(t.place, t.createdAt.desc(), t.id.desc()).where(sql`${t.hiddenAt} is null`),
+  ],
 ).enableRLS();
 
 /** A topic label, stored normalised (lowercase, hyphenated). */
@@ -194,7 +199,11 @@ export const clanMembers = pgTable(
     status: clanMemberStatus("status").notNull().default("pending"),
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.clanId, t.userId] }), index("clan_members_user_idx").on(t.userId)],
+  (t) => [
+    primaryKey({ columns: [t.clanId, t.userId] }),
+    index("clan_members_user_idx").on(t.userId),
+    index("clan_members_clan_status_idx").on(t.clanId, t.status),
+  ],
 ).enableRLS();
 
 export const roomKind = pgEnum("room_kind", ["general", "problem"]);
@@ -299,7 +308,10 @@ export const comments = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
     editedAt: timestamp("edited_at", { withTimezone: true, precision: 3 }),
   },
-  (t) => [index("comments_problem_idx").on(t.problemId, t.createdAt)],
+  (t) => [
+    index("comments_problem_idx").on(t.problemId, t.createdAt),
+    index("comments_visible_problem_recent_idx").on(t.problemId, t.createdAt.desc(), t.id.desc()).where(sql`${t.hiddenAt} is null`),
+  ],
 ).enableRLS();
 
 /** Fixed, admin-editable lists people pick from during onboarding. */
@@ -441,7 +453,12 @@ export const solutions = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
-  (t) => [index("solutions_problem_idx").on(t.problemId, t.createdAt), index("solutions_author_idx").on(t.authorId), index("solutions_clan_idx").on(t.clanId)],
+  (t) => [
+    index("solutions_problem_idx").on(t.problemId, t.createdAt),
+    index("solutions_visible_problem_idx").on(t.problemId).where(sql`${t.hiddenAt} is null`),
+    index("solutions_author_idx").on(t.authorId),
+    index("solutions_clan_idx").on(t.clanId),
+  ],
 ).enableRLS();
 
 /** "faced": the starrer faces the Problem (had a Contribution when starring); "normal": everyone else. */
@@ -500,7 +517,10 @@ export const notifications = pgTable(
     readAt: timestamp("read_at", { withTimezone: true, precision: 3 }),
     createdAt: timestamp("created_at", { withTimezone: true, precision: 3 }).notNull().defaultNow(),
   },
-  (t) => [index("notifications_user_recent_idx").on(t.userId, t.createdAt.desc())],
+  (t) => [
+    index("notifications_user_recent_idx").on(t.userId, t.createdAt.desc()),
+    index("notifications_user_unread_idx").on(t.userId).where(sql`${t.readAt} is null`),
+  ],
 ).enableRLS();
 
 /** Types a person switched off. A missing row means on. */
@@ -690,6 +710,8 @@ export const directMessages = pgTable(
   (t) => [
     index("direct_messages_pair_time_idx").on(t.senderId, t.recipientId, t.createdAt, t.id),
     index("direct_messages_inbox_idx").on(t.recipientId, t.readAt, t.createdAt),
+    index("direct_messages_sender_recent_idx").on(t.senderId, t.createdAt.desc(), t.id.desc()),
+    index("direct_messages_recipient_recent_idx").on(t.recipientId, t.createdAt.desc(), t.id.desc()),
     check("direct_messages_not_self", sql`${t.senderId} <> ${t.recipientId}`),
   ],
 ).enableRLS();

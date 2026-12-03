@@ -59,9 +59,9 @@ export function CommandPalette() {
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Trigger
         aria-label="Jump to… (Ctrl K)"
-        className="flex size-10 cursor-pointer items-center justify-center gap-2 rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground xl:w-auto xl:border xl:border-foreground/10 xl:px-3.5 xl:text-[13px]"
+        className="flex size-[clamp(1.625rem,7.2vw,2rem)] shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:size-10 xl:w-auto xl:border xl:border-foreground/10 xl:px-3.5 xl:text-[13px]"
       >
-        <SearchIcon className="size-4 shrink-0" />
+        <SearchIcon className="size-[clamp(0.875rem,3.8vw,1.05rem)] shrink-0 sm:size-4" />
         <kbd className="hidden rounded-md border bg-card px-1.5 font-sans text-[11px] font-medium xl:inline-block">Ctrl K</kbd>
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>

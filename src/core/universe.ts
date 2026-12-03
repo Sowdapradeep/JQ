@@ -1,6 +1,6 @@
-import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { schema, type Db } from "./db";
-import { locationLabel, toLocation, type Reach } from "./places";
+import { areaOptionsFromCounts, locationLabel, toLocation, type AreaOption, type Reach } from "./places";
 
 /**
  * The Problem Universe: everything public about the newest Problems, as one network.
@@ -164,4 +164,49 @@ export async function getEarthProblems(db: Db, options: { limit?: number } = {})
       tags: (tagsOf.get(r.id) ?? []).sort(),
     };
   });
+}
+
+export type LandingStats = { problems: number; facing: number; clans: number };
+
+/** Fast SQL-aggregated community totals for the landing Statement band (~45 bytes vs full Universe graph). */
+export async function getLandingStats(db: Db): Promise<LandingStats> {
+  const { problems, contributions, clans } = schema;
+  const [[problemRow], [facingRow], [clanRow]] = await Promise.all([
+    db.select({ n: count() }).from(problems).where(isNull(problems.hiddenAt)),
+    db
+      .select({ n: count() })
+      .from(contributions)
+      .innerJoin(problems, eq(problems.id, contributions.problemId))
+      .where(isNull(problems.hiddenAt)),
+    db.select({ n: count() }).from(clans),
+  ]);
+  return {
+    problems: Number(problemRow?.n ?? 0),
+    facing: Number(facingRow?.n ?? 0),
+    clans: Number(clanRow?.n ?? 0),
+  };
+}
+
+/** Aggregated area options for "Problems in: …" without scanning problem tags or contributions. */
+export async function getProblemAreaCounts(db: Db): Promise<{ countries: AreaOption[]; places: AreaOption[] }> {
+  const { problems } = schema;
+  const rows = await db
+    .select({
+      reach: problems.reach,
+      country: problems.country,
+      place: problems.place,
+      n: count(),
+    })
+    .from(problems)
+    .where(and(isNull(problems.hiddenAt), or(isNotNull(problems.country), isNotNull(problems.place))))
+    .groupBy(problems.reach, problems.country, problems.place);
+
+  return areaOptionsFromCounts(
+    rows.map((r) => ({
+      reach: r.reach,
+      countryCode: r.country,
+      placeId: r.place,
+      count: Number(r.n),
+    })),
+  );
 }

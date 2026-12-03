@@ -23,7 +23,7 @@ test.describe("Social Feed & Chat workspace", () => {
     expect(headerBox && sortNavBox ? sortNavBox.y > headerBox.y + headerBox.height : false).toBe(true);
     await expect(page.getByText("Notice a real-world problem worth fixing?")).toBeInViewport();
     await expect(page.getByRole("heading", { name: /community feed/i })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Chats" })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: "Chats" })).toBeVisible();
 
     await postProblem(page, uniqueTitle, { tags: "transport" });
     await page.goto("/feed");
@@ -57,7 +57,7 @@ test.describe("Social Feed & Chat workspace", () => {
     await expect(reloadedCard).toContainText(commentText);
 
     // Open Chats workspace via Chat button on Feed, search Feed Author, send a message, and reload to verify persistence.
-    await page.getByRole("link", { name: "Chats" }).click();
+    await page.locator("main").getByRole("link", { name: "Chats" }).click();
     await expect(page).toHaveURL(/\/chat$/, { timeout: 20_000 });
     await expect(page.getByRole("tab", { name: "Friends" })).toBeVisible({ timeout: 20_000 });
     await expect(page.getByRole("tab", { name: "Colleagues" })).toBeVisible();

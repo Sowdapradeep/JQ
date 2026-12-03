@@ -3,7 +3,7 @@ import { approveJoin, createClan, requestToJoin } from "./clans";
 import { createTestDb } from "./testing/test-db";
 import type { Db } from "./db";
 import { followUser } from "./follows";
-import { listChatOverview, listDirectMessages, searchPeopleForChat, sendDirectMessage } from "./chats";
+import { getUnreadChatCount, listChatOverview, listDirectMessages, searchPeopleForChat, sendDirectMessage } from "./chats";
 import { listRooms, postMessage } from "./rooms";
 import { ensureUser, type User } from "./users";
 
@@ -42,6 +42,7 @@ describe("chats (friends, colleagues, and clans)", () => {
 
     const overview = await listChatOverview(db, alice.id);
     expect(overview.totalUnread).toBe(1);
+    expect(await getUnreadChatCount(db, alice.id)).toBe(1);
     expect(overview.friends.map((f) => f.person.id)).toContain(bob.id);
     expect(overview.colleagues.map((c) => c.person.id)).toContain(carol.id);
     expect(overview.colleagues.find((c) => c.person.id === carol.id)?.clans[0].name).toBe("Transit Builders");
@@ -54,6 +55,7 @@ describe("chats (friends, colleagues, and clans)", () => {
 
     const afterRead = await listChatOverview(db, alice.id);
     expect(afterRead.totalUnread).toBe(0);
+    expect(await getUnreadChatCount(db, alice.id)).toBe(0);
   });
 
   it("rejects empty or self direct messages and supports people search", async () => {

@@ -40,9 +40,9 @@ export function UserMenuDropdown({
       <DropdownMenu>
         <DropdownMenuTrigger
           aria-label={`Account menu for ${name}`}
-          className="rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          className="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          <Avatar src={avatarUrl} name={name} />
+          <Avatar src={avatarUrl} name={name} className="size-[clamp(1.5rem,6.8vw,1.875rem)] sm:size-8" />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="w-56">
           <DropdownMenuLabel className="grid gap-0.5">

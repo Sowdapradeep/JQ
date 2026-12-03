@@ -3,9 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ArrowLeftIcon } from "lucide-react";
-import { EarthView } from "@/features/universe/earth-view";
 import { isLook, LOOK_NAMES, LOOKS, type UniverseLook } from "@/features/universe/graph-looks";
-import { UniverseGraphView } from "@/features/universe/universe-graph";
+import { LazyEarthView, LazyUniverseGraphView } from "@/features/universe/universe-views";
 import { OnboardingGate } from "@/features/onboarding/onboarding-gate";
 import { cn } from "@/ui/cn";
 import { cachedEarthProblems, cachedUniverseGraph } from "@/server/cached";
@@ -22,9 +21,9 @@ async function Universe({ searchParams }: { searchParams: PageProps<"/universe">
   return (
     <>
       {view === "earth" ? (
-        <EarthView problems={await cachedEarthProblems()} className="h-dvh w-full" />
+        <LazyEarthView problems={await cachedEarthProblems()} className="h-dvh w-full" />
       ) : (
-        <UniverseGraphView graph={await cachedUniverseGraph()} alwaysDark look={look} className="h-dvh w-full" />
+        <LazyUniverseGraphView graph={await cachedUniverseGraph()} alwaysDark look={look} className="h-dvh w-full" />
       )}
       <ViewSwitch view={view} look={look} />
       {view === "network" && <LookPicker look={look} />}

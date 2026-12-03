@@ -4,8 +4,8 @@ import { getProblem, listLatestProblems, listValidatedProblems } from "@/core/pr
 import { getSettings } from "@/core/settings";
 import { relatedProblems } from "@/core/similarity";
 import { listTrendingProblems } from "@/core/trending";
-import { getEarthProblems, getUniverseGraph } from "@/core/universe";
-import { areaOptions, parseArea } from "@/core/places";
+import { getEarthProblems, getLandingStats, getProblemAreaCounts, getUniverseGraph } from "@/core/universe";
+import { parseArea } from "@/core/places";
 import { getDb } from "./db";
 
 /**
@@ -63,11 +63,25 @@ export async function cachedValidated(cursor: string | null, area = "") {
   return listValidatedProblems(await getDb(), { cursor, area: parseArea(area) });
 }
 
-/** "Problems in: …" picker options: the cities and countries that have problems, with counts. */
+/** "Problems in: …" picker options: aggregated directly in SQL without reading tags/contributions. */
 export async function cachedAreaOptions() {
   "use cache";
   community();
-  return areaOptions(await getEarthProblems(await getDb()));
+  return getProblemAreaCounts(await getDb());
+}
+
+/** Lightweight summary counts for the landing Statement band. */
+export async function cachedLandingStats() {
+  "use cache";
+  community();
+  return getLandingStats(await getDb());
+}
+
+/** Lighter 55-problem subset for the decorative landing hero backdrop. */
+export async function cachedHeroUniverseGraph() {
+  "use cache";
+  community();
+  return getUniverseGraph(await getDb(), { limit: 55 });
 }
 
 export async function cachedUniverseGraph() {

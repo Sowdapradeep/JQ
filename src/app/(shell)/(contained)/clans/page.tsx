@@ -103,7 +103,7 @@ async function ClanList({ searchParams }: { searchParams: Search }) {
           <Reveal as="li" key={c.id} delay={Math.min(i, 5) * 70}>
             <article
               className={cn(
-                "group relative flex h-full min-h-[300px] flex-col justify-between overflow-hidden rounded-[28px] p-7 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.5)] transition-all duration-500 hover:-translate-y-2 hover:rotate-0",
+                "group relative flex h-full min-h-[220px] flex-col justify-between overflow-hidden rounded-[22px] p-5 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.5)] transition-all duration-500 hover:-translate-y-2 hover:rotate-0 sm:min-h-[300px] sm:rounded-[28px] sm:p-7",
                 TILES[i % TILES.length],
               )}
             >
@@ -125,19 +125,19 @@ async function ClanList({ searchParams }: { searchParams: Search }) {
                   )}
                 </div>
               </div>
-              <div className="mt-10">
-                <h2 className="font-display text-[2rem] leading-[0.98] font-black tracking-tight text-balance break-words">
+              <div className="mt-6 sm:mt-10">
+                <h2 className="font-display text-[1.45rem] leading-[1.04] font-black tracking-tight text-balance break-words sm:text-[2rem] sm:leading-[0.98]">
                   <Link href={`/clans/${c.slug}`} className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-current">
                     {c.name}
                   </Link>
                 </h2>
-                {c.description && <p className="mt-3 line-clamp-2 text-[15px] opacity-80">{c.description}</p>}
-                <div className="mt-6 flex items-center justify-between">
+                {c.description && <p className="mt-2.5 line-clamp-2 text-sm opacity-80 sm:mt-3 sm:text-[15px]">{c.description}</p>}
+                <div className="mt-5 flex items-center justify-between sm:mt-6">
                   <span
                     aria-hidden="true"
-                    className="flex size-12 items-center justify-center rounded-full bg-[#f4efe9] text-[#121110] transition-transform duration-500 group-hover:rotate-45"
+                    className="flex size-10 items-center justify-center rounded-full bg-[#f4efe9] text-[#121110] transition-transform duration-500 group-hover:rotate-45 sm:size-12"
                   >
-                    <ArrowUpRightIcon className="size-5" />
+                    <ArrowUpRightIcon className="size-4 sm:size-5" />
                   </span>
                   {((c.solutionCount ?? 0) > 0 || (c.roomCount ?? 0) > 0) && (
                     <span className="font-mono text-[11px] tracking-wider uppercase opacity-75">
@@ -182,7 +182,7 @@ export default function ClansPage({ searchParams }: PageProps<"/clans">) {
         description={copy.description}
         sticker={{ kind: "smiley" }}
         actions={
-          <Button asChild variant="signal" size="lg" className="h-14 px-8 text-[17px]">
+          <Button asChild variant="signal" size="lg" className="h-11 px-5 text-sm sm:h-14 sm:px-8 sm:text-[17px]">
             <Link href="/clans/new">
               <PlusIcon /> <T>{copy.create}</T>
             </Link>

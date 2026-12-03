@@ -212,16 +212,16 @@ export const areaName = (a: Area) => (a.kind === "country" ? a.country.name : a.
 
 export type AreaOption = { value: string; label: string; count: number };
 
-/** Picker options from the located Problems: each country and city that has any, busiest first. */
-export function areaOptions(problems: { reach: Reach; countryCode: string | null; placeId: string | null }[]): {
+/** Picker options from pre-aggregated SQL counts (fastest path for AreaBar). */
+export function areaOptionsFromCounts(rows: { reach: Reach; countryCode: string | null; placeId: string | null; count: number }[]): {
   countries: AreaOption[];
   places: AreaOption[];
 } {
   const countries = new Map<string, number>();
   const places = new Map<string, number>();
-  for (const p of problems) {
-    if (p.countryCode) countries.set(p.countryCode, (countries.get(p.countryCode) ?? 0) + 1);
-    if (p.reach === "place" && p.placeId) places.set(p.placeId, (places.get(p.placeId) ?? 0) + 1);
+  for (const r of rows) {
+    if (r.countryCode && r.count > 0) countries.set(r.countryCode, (countries.get(r.countryCode) ?? 0) + r.count);
+    if (r.reach === "place" && r.placeId && r.count > 0) places.set(r.placeId, (places.get(r.placeId) ?? 0) + r.count);
   }
   const sort = (a: AreaOption, b: AreaOption) => b.count - a.count || a.label.localeCompare(b.label);
   return {
@@ -234,4 +234,12 @@ export function areaOptions(problems: { reach: Reach; countryCode: string | null
       return p ? [{ value: p.id, label: `${p.name}, ${findCountry(p.country)?.name ?? p.country}`, count }] : [];
     }).sort(sort),
   };
+}
+
+/** Picker options from the located Problems: each country and city that has any, busiest first. */
+export function areaOptions(problems: { reach: Reach; countryCode: string | null; placeId: string | null }[]): {
+  countries: AreaOption[];
+  places: AreaOption[];
+} {
+  return areaOptionsFromCounts(problems.map((p) => ({ ...p, count: 1 })));
 }

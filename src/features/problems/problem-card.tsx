@@ -124,7 +124,7 @@ export function FacingPill({ count, className }: { count: number; className?: st
 export function ProblemCard({ problem, rank }: { problem: ProblemView; rank?: number }) {
   const href = `/problems/${problem.id}`;
   return (
-    <article className="group relative flex gap-5 overflow-hidden rounded-[24px] border border-foreground/10 bg-card p-6 shadow-[0_1px_0_rgba(0,0,0,0.04),0_14px_34px_-26px_rgba(0,0,0,0.4)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-[0_28px_60px_-30px_rgba(0,0,0,0.45)] sm:p-7">
+    <article className="group relative flex gap-4 overflow-hidden rounded-[20px] border border-foreground/10 bg-card p-4 shadow-[0_1px_0_rgba(0,0,0,0.04),0_14px_34px_-26px_rgba(0,0,0,0.4)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:shadow-[0_28px_60px_-30px_rgba(0,0,0,0.45)] sm:gap-5 sm:rounded-[24px] sm:p-7">
       <span
         aria-hidden="true"
         className="pointer-events-none absolute inset-x-0 bottom-0 h-1 origin-left scale-x-0 bg-brand transition-transform duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] group-hover:scale-x-100"
@@ -136,29 +136,29 @@ export function ProblemCard({ problem, rank }: { problem: ProblemView; rank?: nu
       )}
 
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start justify-between gap-2.5 sm:gap-3">
           <ProblemMeta problem={problem} />
           <StatusBadge status={problem.status} />
         </div>
 
-        <h2 className="mt-4 font-display text-[clamp(1.35rem,2.4vw,1.75rem)] leading-[1.08] font-extrabold tracking-tight text-balance">
+        <h2 className="mt-3 font-display text-[clamp(1.15rem,4.4vw,1.75rem)] leading-[1.12] font-extrabold tracking-tight text-balance sm:mt-4 sm:leading-[1.08]">
           <Link
             href={href}
-            className="outline-none after:absolute after:inset-0 after:rounded-[24px] focus-visible:after:ring-2 focus-visible:after:ring-ring"
+            className="outline-none after:absolute after:inset-0 after:rounded-[20px] focus-visible:after:ring-2 focus-visible:after:ring-ring sm:after:rounded-[24px]"
           >
             {problem.title}
           </Link>
         </h2>
 
-        <p className="mt-2 line-clamp-2 text-[15px] leading-relaxed break-words text-muted-foreground">{problem.description}</p>
+        <p className="mt-2 line-clamp-2 text-[14px] leading-relaxed break-words text-muted-foreground sm:text-[15px]">{problem.description}</p>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
+        <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-5">
           <FacingPill count={problem.facingCount} />
           {problem.validated && <ValidatedBadge />}
           <TagList tags={problem.tags} className="sm:ml-auto" />
           <span
             aria-hidden="true"
-            className="ml-auto flex size-10 items-center justify-center rounded-full bg-signal text-signal-foreground transition-transform duration-500 group-hover:rotate-45 sm:ml-2"
+            className="ml-auto flex size-9 items-center justify-center rounded-full bg-signal text-signal-foreground transition-transform duration-500 group-hover:rotate-45 sm:ml-2 sm:size-10"
           >
             <ArrowUpRightIcon className="size-4" />
           </span>

@@ -80,7 +80,7 @@ export default function TreasureHuntPage() {
         }
         sticker={{ kind: "burst", label: "₹ $ €" }}
         actions={
-          <Link href="/treasure-hunt/new" className={cn(buttonVariants({ size: "lg" }), "h-14 bg-[#ffc94d] px-8 text-[17px] text-[#14100a] hover:bg-[#ffd772]")}>
+          <Link href="/treasure-hunt/new" className={cn(buttonVariants({ size: "lg" }), "h-11 bg-[#ffc94d] px-5 text-sm text-[#14100a] hover:bg-[#ffd772] sm:h-14 sm:px-8 sm:text-[17px]")}>
             <PlusIcon /> <T>{copy.post}</T>
           </Link>
         }

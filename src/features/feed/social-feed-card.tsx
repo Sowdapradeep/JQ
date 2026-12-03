@@ -56,16 +56,16 @@ const REASON_LABELS: Record<string, string> = {
 export function FeedComposerBar({ viewer }: { viewer: Viewer }) {
   const t = useT();
   return (
-    <div className="pointer-events-none fixed inset-x-3 bottom-4 z-40 flex justify-center sm:inset-x-5 sm:bottom-6">
-      <div className="pointer-events-auto flex w-full max-w-[42rem] items-center gap-2.5 rounded-full border border-black/10 bg-background/92 p-2 pl-2.5 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:gap-3 dark:border-white/15">
-        <Avatar src={viewer?.avatarUrl ?? null} name={viewer?.name ?? "?"} size="md" className="shrink-0" />
+    <div className="pointer-events-none fixed inset-x-2.5 bottom-2.5 z-40 flex justify-center sm:inset-x-5 sm:bottom-6">
+      <div className="pointer-events-auto flex w-full max-w-[42rem] items-center gap-2 rounded-full border border-black/10 bg-background/92 p-1.5 pl-2 shadow-[0_14px_38px_-10px_rgba(0,0,0,0.45)] backdrop-blur-xl sm:gap-3 sm:p-2 sm:pl-2.5 dark:border-white/15">
+        <Avatar src={viewer?.avatarUrl ?? null} name={viewer?.name ?? "?"} size="sm" className="shrink-0 sm:size-10" />
         <Link
           href={viewer ? "/problems/new" : "/sign-in?next=/problems/new"}
-          className="flex h-10 min-w-0 flex-1 items-center rounded-full border border-foreground/12 bg-muted/45 px-3.5 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-muted/75 hover:text-foreground sm:px-4"
+          className="flex h-9 min-w-0 flex-1 items-center rounded-full border border-foreground/12 bg-muted/45 px-3 text-xs text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-muted/75 hover:text-foreground sm:h-10 sm:px-4 sm:text-sm"
         >
           <span className="truncate">{t("Notice a real-world problem worth fixing?")}</span>
         </Link>
-        <Button asChild variant="brand" size="default" className="h-10 shrink-0 px-3.5 sm:px-5">
+        <Button asChild variant="brand" size="default" className="h-9 shrink-0 px-3 text-xs sm:h-10 sm:px-5 sm:text-sm">
           <Link href={viewer ? "/problems/new" : "/sign-in?next=/problems/new"} aria-label={t("Share a problem")}>
             <PlusIcon />
             <span className="hidden sm:inline">{t("Share a problem")}</span>
@@ -194,11 +194,11 @@ export function SocialFeedCard({ post, viewer, rank }: { post: FeedPostView; vie
   return (
     <article
       data-testid="feed-post-card"
-      className="overflow-hidden rounded-[24px] border border-foreground/10 bg-card text-card-foreground shadow-xs transition-[border-color,box-shadow] hover:border-foreground/20"
+      className="overflow-hidden rounded-[20px] border border-foreground/10 bg-card text-card-foreground shadow-xs transition-[border-color,box-shadow] hover:border-foreground/20 sm:rounded-[24px]"
     >
       {/* Top reason / trending strip if present */}
       {(rank !== undefined || post.reasons.length > 0) && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-foreground/8 bg-muted/35 px-5 py-2 font-mono text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        <div className="flex flex-wrap items-center gap-2 border-b border-foreground/8 bg-muted/35 px-4 py-2 font-mono text-[11px] font-medium tracking-wide text-muted-foreground uppercase sm:px-5">
           {rank !== undefined && (
             <span className="inline-flex items-center gap-1 text-brand">
               <FlameIcon className="size-3.5" aria-hidden="true" /> #{rank} Trending
@@ -213,14 +213,14 @@ export function SocialFeedCard({ post, viewer, rank }: { post: FeedPostView; vie
       )}
 
       {/* LinkedIn/Instagram style author header */}
-      <header className="flex items-start justify-between gap-3 px-5 pt-5 pb-3">
-        <div className="flex min-w-0 items-start gap-3">
+      <header className="flex items-start justify-between gap-2.5 px-4 pt-4 pb-2.5 sm:gap-3 sm:px-5 sm:pt-5 sm:pb-3">
+        <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
           <Link href={`/people/${problem.author.id}`} className="shrink-0">
             <Avatar src={problem.author.avatarUrl} name={problem.author.name} size="md" />
           </Link>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-              <Link href={`/people/${problem.author.id}`} className="truncate font-semibold text-foreground hover:underline">
+              <Link href={`/people/${problem.author.id}`} className="truncate text-sm font-semibold text-foreground hover:underline sm:text-base">
                 {problem.author.name}
               </Link>
               {authorMeta.verified && (
@@ -250,15 +250,15 @@ export function SocialFeedCard({ post, viewer, rank }: { post: FeedPostView; vie
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 sm:gap-1.5">
           {problem.validated && <ValidatedBadge />}
           <StatusBadge status={problem.status} />
         </div>
       </header>
 
       {/* Post body */}
-      <div className="px-5 pb-4">
-        <h2 className="text-[19px] leading-snug font-bold tracking-tight text-pretty">
+      <div className="px-4 pb-3.5 sm:px-5 sm:pb-4">
+        <h2 className="text-[17px] leading-snug font-bold tracking-tight text-pretty sm:text-[19px]">
           <Link href={`/problems/${problem.id}`} className="transition-colors hover:text-brand">
             {problem.title}
           </Link>
@@ -266,7 +266,7 @@ export function SocialFeedCard({ post, viewer, rank }: { post: FeedPostView; vie
 
         <p
           className={cn(
-            "mt-2 text-[15px] leading-relaxed whitespace-pre-line text-foreground/85",
+            "mt-2 text-[14px] leading-relaxed whitespace-pre-line text-foreground/85 sm:text-[15px]",
             !expandedBody && longBody && "line-clamp-4",
           )}
         >
@@ -388,7 +388,7 @@ export function SocialFeedCard({ post, viewer, rank }: { post: FeedPostView; vie
       )}
 
       {/* Engagement stats bar (LinkedIn/Instagram style) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-5 pt-3 pb-2.5 text-xs text-muted-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-2.5 text-xs text-muted-foreground sm:px-5">
         <span className="inline-flex items-center gap-1.5 font-medium tabular-nums">
           <span
             className={cn(
@@ -427,7 +427,7 @@ export function SocialFeedCard({ post, viewer, rank }: { post: FeedPostView; vie
       )}
 
       {/* Action bar */}
-      <div className="grid grid-cols-4 border-t border-foreground/10 px-2 py-1">
+      <div className="grid grid-cols-4 border-t border-foreground/10 px-1 py-1 sm:px-2">
         <button
           type="button"
           onClick={onToggleFace}
@@ -435,12 +435,12 @@ export function SocialFeedCard({ post, viewer, rank }: { post: FeedPostView; vie
           aria-pressed={faced}
           title={isOwnProblem ? "You posted this problem" : undefined}
           className={cn(
-            "flex h-10 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors sm:text-sm",
+            "flex h-[clamp(2rem,8.2vw,2.375rem)] items-center justify-center gap-1 rounded-xl px-1 text-[clamp(0.625rem,2.7vw,0.75rem)] font-semibold transition-colors sm:h-10 sm:gap-1.5 sm:px-2 sm:text-sm",
             faced ? "bg-brand/12 text-brand" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
             isOwnProblem && "cursor-default opacity-60 hover:bg-transparent hover:text-muted-foreground",
           )}
         >
-          <UsersIcon className="size-4 shrink-0" aria-hidden="true" />
+          <UsersIcon className="size-[clamp(0.75rem,3.3vw,0.875rem)] shrink-0 sm:size-4" aria-hidden="true" />
           <span className="truncate">{isOwnProblem ? t("Your problem") : faced ? t("Facing this") : t("I face this too")}</span>
         </button>
 
@@ -449,29 +449,33 @@ export function SocialFeedCard({ post, viewer, rank }: { post: FeedPostView; vie
           onClick={onOpenCommentBox}
           aria-expanded={commentsOpen}
           className={cn(
-            "flex h-10 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors sm:text-sm",
+            "flex h-[clamp(2rem,8.2vw,2.375rem)] items-center justify-center gap-1 rounded-xl px-1 text-[clamp(0.625rem,2.7vw,0.75rem)] font-semibold transition-colors sm:h-10 sm:gap-1.5 sm:px-2 sm:text-sm",
             commentsOpen ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
           )}
         >
-          <MessageCircleIcon className="size-4 shrink-0" aria-hidden="true" />
+          <MessageCircleIcon className="size-[clamp(0.75rem,3.3vw,0.875rem)] shrink-0 sm:size-4" aria-hidden="true" />
           <span className="truncate">{t("Comment")}</span>
         </button>
 
         <button
           type="button"
           onClick={onShare}
-          className="flex h-10 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground sm:text-sm"
+          className="flex h-[clamp(2rem,8.2vw,2.375rem)] items-center justify-center gap-1 rounded-xl px-1 text-[clamp(0.625rem,2.7vw,0.75rem)] font-semibold text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground sm:h-10 sm:gap-1.5 sm:px-2 sm:text-sm"
         >
-          {copied ? <CheckIcon className="size-4 shrink-0 text-success" aria-hidden="true" /> : <Share2Icon className="size-4 shrink-0" aria-hidden="true" />}
+          {copied ? (
+            <CheckIcon className="size-[clamp(0.75rem,3.3vw,0.875rem)] shrink-0 text-success sm:size-4" aria-hidden="true" />
+          ) : (
+            <Share2Icon className="size-[clamp(0.75rem,3.3vw,0.875rem)] shrink-0 sm:size-4" aria-hidden="true" />
+          )}
           <span className="truncate">{copied ? t("Copied!") : t("Share")}</span>
         </button>
 
         <Link
           href={`/problems/${problem.id}`}
-          className="flex h-10 items-center justify-center gap-1 rounded-xl px-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground sm:text-sm"
+          className="flex h-[clamp(2rem,8.2vw,2.375rem)] items-center justify-center gap-0.5 rounded-xl px-1 text-[clamp(0.625rem,2.7vw,0.75rem)] font-semibold text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground sm:h-10 sm:gap-1 sm:px-2 sm:text-sm"
         >
           <span className="truncate">{t("Open")}</span>
-          <ChevronRightIcon className="size-4 shrink-0" aria-hidden="true" />
+          <ChevronRightIcon className="size-[clamp(0.75rem,3.3vw,0.875rem)] shrink-0 sm:size-4" aria-hidden="true" />
         </Link>
       </div>
 

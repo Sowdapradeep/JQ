@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  getUnreadChatCount,
   listChatOverview,
   listDirectMessages,
   searchPeopleForChat,
@@ -17,6 +18,12 @@ import { getSignedInUser, requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 
 const OVERLAP_MS = 5_000;
+
+export async function unreadChatCountAction(): Promise<number | null> {
+  const user = await getSignedInUser();
+  if (!user) return null;
+  return getUnreadChatCount(await getDb(), user.id);
+}
 
 export async function chatOverviewAction(): Promise<ChatOverview | null> {
   const user = await getSignedInUser();

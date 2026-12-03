@@ -6,7 +6,7 @@ import { createProblem } from "./problems";
 import { contribute } from "./contributions";
 import { createClan } from "./clans";
 import { openRoom } from "./rooms";
-import { getUniverseGraph } from "./universe";
+import { getLandingStats, getProblemAreaCounts, getUniverseGraph } from "./universe";
 
 let db: Db;
 let close: () => Promise<void>;
@@ -81,5 +81,30 @@ describe("the Problem Universe", () => {
 
     expect(graph.nodes.filter((n) => n.kind === "problem").map((n) => n.id)).toEqual([`problem:${newer}`]);
     expect(graph.nodes.some((n) => n.id === "tag:water")).toBe(false);
+  });
+
+  it("computes landing stats and problem area counts directly in SQL", async () => {
+    const bus = await post("Chennai bus crowding", ["transport"]);
+    await contribute(db, arun.id, bus, { experience: "" });
+    const clan = await createClan(db, priya.id, { name: "Transit Team" });
+    if (!clan.ok) throw new Error("setup failed");
+    await createProblem(db, priya.id, {
+      title: "Water pipe leak",
+      description: "Leaking street main near bus stand.",
+      whoExperiences: "Residents",
+      frequency: "daily",
+      impact: "high",
+      tags: ["water"],
+      reach: "place",
+      country: "IN",
+      place: "chennai",
+    });
+
+    const stats = await getLandingStats(db);
+    expect(stats).toEqual({ problems: 2, facing: 1, clans: 1 });
+
+    const areas = await getProblemAreaCounts(db);
+    expect(areas.countries).toEqual([{ value: "IN", label: "India", count: 1 }]);
+    expect(areas.places).toEqual([{ value: "chennai", label: "Chennai, India", count: 1 }]);
   });
 });

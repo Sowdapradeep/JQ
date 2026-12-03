@@ -12,7 +12,7 @@ import { PageBody } from "@/features/page/page-body";
 import { PageHero } from "@/features/page/page-hero";
 import { T } from "@/i18n/t";
 import { readArea } from "@/server/area";
-import { cachedLatest } from "@/server/cached";
+import { cachedAreaOptions, cachedLatest } from "@/server/cached";
 import { buttonVariants } from "@/ui/button";
 
 export const metadata: Metadata = {
@@ -22,9 +22,11 @@ export const metadata: Metadata = {
 
 async function ProblemsFeed({ searchParams }: { searchParams: PageProps<"/problems">["searchParams"] }) {
   await connection();
-  const { cursor } = await searchParams;
-  const area = await readArea(searchParams);
-  const page = await cachedLatest(typeof cursor === "string" ? cursor : null, areaValue(area));
+  const [{ cursor }, area] = await Promise.all([searchParams, readArea(searchParams)]);
+  const [page] = await Promise.all([
+    cachedLatest(typeof cursor === "string" ? cursor : null, areaValue(area)),
+    cachedAreaOptions(),
+  ]);
   return (
     <>
       <AreaBar area={area} basePath="/problems" />

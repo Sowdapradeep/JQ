@@ -3,7 +3,13 @@ import { cn } from "@/ui/cn";
 /** The content column under a hero: the site's max width with comfortable side padding. */
 export function PageBody({ children, className, narrow }: { children: React.ReactNode; className?: string; narrow?: boolean }) {
   return (
-    <div className={cn("mx-auto w-full px-4 py-12 sm:px-6 lg:px-8 lg:py-16", narrow ? "max-w-3xl" : "max-w-6xl", className)}>
+    <div
+      className={cn(
+        "mx-auto w-full px-[clamp(0.625rem,3.4vw,1.5rem)] py-[clamp(1.25rem,5vw,3rem)] lg:px-8 lg:py-16",
+        narrow ? "max-w-3xl" : "max-w-6xl",
+        className,
+      )}
+    >
       {children}
     </div>
   );
@@ -25,7 +31,7 @@ export function Panel({
   return (
     <Tag
       className={cn(
-        "rounded-[28px] p-6 sm:p-8",
+        "rounded-[clamp(1.125rem,4.5vw,1.75rem)] p-[clamp(0.875rem,3.8vw,2rem)]",
         tone === "card" && "border border-foreground/10 bg-card shadow-[0_1px_0_rgba(0,0,0,0.04),0_18px_40px_-28px_rgba(0,0,0,0.35)]",
         tone === "night" && "bg-[#121110] text-[#f4efe9] dark:ring-1 dark:ring-white/10",
         tone === "accent" && "bg-accent text-accent-foreground",
@@ -51,7 +57,7 @@ export function SectionHeading({
   as?: "h2" | "h3" | "legend";
 }) {
   return (
-    <Tag id={id} className={cn("font-display text-[clamp(1.6rem,3vw,2.2rem)] leading-none font-black tracking-tight", className)}>
+    <Tag id={id} className={cn("font-display text-[clamp(1.35rem,5vw,2.2rem)] leading-none font-black tracking-tight", className)}>
       {children}
     </Tag>
   );

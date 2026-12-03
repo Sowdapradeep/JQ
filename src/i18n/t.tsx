@@ -1,8 +1,8 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { ChevronDownIcon } from "lucide-react";
-import { TRANSLATIONS } from "./strings";
+import type { Translation } from "./strings";
 
 export const LANGS = [
   { code: "en", label: "English" },
@@ -14,20 +14,45 @@ export type Lang = (typeof LANGS)[number]["code"];
 const EVENT = "cx-lang";
 export const LANG_COOKIE = "cx-lang";
 
+type Dictionary = Record<string, Translation>;
+let dictionary: Dictionary | null = null;
+let loadingDictionary: Promise<void> | null = null;
+
+function ensureDictionary() {
+  if (dictionary || loadingDictionary || typeof window === "undefined") return;
+  loadingDictionary = import("./strings")
+    .then((mod) => {
+      dictionary = mod.TRANSLATIONS;
+      window.dispatchEvent(new Event(EVENT));
+    })
+    .finally(() => {
+      loadingDictionary = null;
+    });
+}
+
 /**
  * The chosen language lives on <html data-lang> (set before first paint from the cookie, see
- * head-scripts.ts). The server always renders English; after hydration text switches in place.
+ * head-scripts.ts). The server always renders English; non-English dictionaries lazy-load only
+ * when needed so English initial JS stays lean.
  */
 function read(): Lang {
   const l = document.documentElement.dataset.lang;
   return l === "ta" || l === "hi" ? l : "en";
+}
+function snapshot(): string {
+  return `${read()}:${dictionary ? 1 : 0}`;
 }
 function subscribe(onChange: () => void) {
   window.addEventListener(EVENT, onChange);
   return () => window.removeEventListener(EVENT, onChange);
 }
 export function useLang(): Lang {
-  return useSyncExternalStore(subscribe, read, () => "en");
+  const snap = useSyncExternalStore<string>(subscribe, snapshot, () => "en:0");
+  const lang: Lang = snap.startsWith("ta") ? "ta" : snap.startsWith("hi") ? "hi" : "en";
+  useEffect(() => {
+    if (lang !== "en" && !dictionary) ensureDictionary();
+  }, [lang]);
+  return lang;
 }
 
 /** Switch language at once, everywhere, and remember it (cookie, one year). */
@@ -35,15 +60,16 @@ export function setLang(lang: Lang) {
   document.documentElement.dataset.lang = lang;
   document.documentElement.lang = lang;
   document.cookie = `${LANG_COOKIE}=${lang}; path=/; max-age=31536000; samesite=lax`;
+  if (lang !== "en" && !dictionary) ensureDictionary();
   window.dispatchEvent(new Event(EVENT));
 }
 
-/** Translate an English string (with optional {n}); falls back to the English. */
+/** Translate an English string (with optional {n}); falls back to English. */
 export function translate(lang: Lang, english: string, vars?: Record<string, string | number>): string {
   let text = english;
-  if (lang !== "en") {
+  if (lang !== "en" && dictionary) {
     // "13 people face this" is stored as "{n} people face this".
-    const t = TRANSLATIONS[english] ?? (vars ? undefined : TRANSLATIONS[english.replace(/^\d+(?= )/, "{n}")]);
+    const t = dictionary[english] ?? (vars ? undefined : dictionary[english.replace(/^\d+(?= )/, "{n}")]);
     const n = vars?.n ?? english.match(/^\d+/)?.[0];
     if (t) text = t[lang];
     if (n !== undefined) text = text.replace("{n}", String(n));
@@ -55,7 +81,10 @@ export function translate(lang: Lang, english: string, vars?: Record<string, str
 /** For attributes and client code: `const t = useT(); t("Share")`. */
 export function useT() {
   const lang = useLang();
-  return (english: string, vars?: Record<string, string | number>) => translate(lang, english, vars);
+  return useCallback(
+    (english: string, vars?: Record<string, string | number>) => translate(lang, english, vars),
+    [lang],
+  );
 }
 
 /**

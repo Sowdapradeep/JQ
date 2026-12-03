@@ -5,7 +5,14 @@ import { listNotifications, markAllRead, markRead, setNotificationPreference, un
 import { getSignedInUser, requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 
-/** What the bell polls: the unread count and the newest few. Signed-out callers get nothing. */
+/** Lightweight unread count check for background polling. */
+export async function bellUnreadCountAction(): Promise<number | null> {
+  const user = await getSignedInUser();
+  if (!user) return null;
+  return unreadCount(await getDb(), user.id);
+}
+
+/** What the bell loads when opened: the unread count and the newest few. */
 export async function bellAction(): Promise<{ unread: number; recent: NotificationView[] } | null> {
   const user = await getSignedInUser();
   if (!user) return null;

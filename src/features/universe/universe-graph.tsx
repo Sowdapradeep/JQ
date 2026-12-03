@@ -167,6 +167,7 @@ export function UniverseGraphView({
     return { x: w / 2 + dx * cos - dy * sin, y: h / 2 + dx * sin + dy * cos };
   }, []);
   const spritesRef = useRef(new Map<string, HTMLCanvasElement>());
+  const bgCacheRef = useRef<{ key: string; canvas: HTMLCanvasElement } | null>(null);
 
   const [hovered, setHovered] = useState<SimNode | null>(null);
   const [selected, setSelected] = useState<SimNode | null>(null);
@@ -249,22 +250,34 @@ export function UniverseGraphView({
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
-    ctx.fillStyle = p.background;
-    ctx.fillRect(0, 0, w, h);
-    for (const [nx, ny, nr, rgb] of p.nebula) {
-      const r = Math.max(w, h) * nr;
-      const cloud = ctx.createRadialGradient(w * nx, h * ny, 0, w * nx, h * ny, r);
-      cloud.addColorStop(0, `rgba(${rgb}, 0.28)`);
-      cloud.addColorStop(0.45, `rgba(${rgb}, 0.1)`);
-      cloud.addColorStop(1, `rgba(${rgb}, 0)`);
-      ctx.fillStyle = cloud;
-      ctx.fillRect(0, 0, w, h);
+    const bgKey = `${w}x${h}x${dpr}:${p.background}:${p.vignette}:${look}:${backdrop ? 1 : 0}`;
+    let bg = bgCacheRef.current;
+    if (!bg || bg.key !== bgKey) {
+      const off = document.createElement("canvas");
+      off.width = Math.max(1, Math.round(w * dpr));
+      off.height = Math.max(1, Math.round(h * dpr));
+      const bctx = off.getContext("2d")!;
+      bctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      bctx.fillStyle = p.background;
+      bctx.fillRect(0, 0, w, h);
+      for (const [nx, ny, nr, rgb] of p.nebula) {
+        const r = Math.max(w, h) * nr;
+        const cloud = bctx.createRadialGradient(w * nx, h * ny, 0, w * nx, h * ny, r);
+        cloud.addColorStop(0, `rgba(${rgb}, 0.28)`);
+        cloud.addColorStop(0.45, `rgba(${rgb}, 0.1)`);
+        cloud.addColorStop(1, `rgba(${rgb}, 0)`);
+        bctx.fillStyle = cloud;
+        bctx.fillRect(0, 0, w, h);
+      }
+      const vignette = bctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.65);
+      vignette.addColorStop(0, p.vignette);
+      vignette.addColorStop(1, "rgba(0, 0, 0, 0)");
+      bctx.fillStyle = vignette;
+      bctx.fillRect(0, 0, w, h);
+      bg = { key: bgKey, canvas: off };
+      bgCacheRef.current = bg;
     }
-    const vignette = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.65);
-    vignette.addColorStop(0, p.vignette);
-    vignette.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = vignette;
-    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(bg.canvas, 0, 0, w, h);
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (angleRef.current) {
@@ -509,7 +522,7 @@ export function UniverseGraphView({
 
     // Settle the layout before the first paint, then let a gentle last part animate in.
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    sim.tick(reduce ? 400 : 260);
+    sim.tick(reduce ? 400 : backdrop ? 180 : 260);
     simRef.current = sim;
     fitView(false);
     if (!reduce) sim.alpha(0.08).on("tick", requestDraw).restart();
@@ -517,7 +530,7 @@ export function UniverseGraphView({
     return () => {
       sim.stop();
     };
-  }, [nodes, links, fitView, requestDraw]);
+  }, [nodes, links, fitView, requestDraw, backdrop]);
 
   // The galaxy turns slowly: behind the home hero, and on the /universe page in every look. On the
   // page it waits while something is hovered, selected or dragged, so nothing moves under the mouse.
@@ -535,15 +548,24 @@ export function UniverseGraphView({
       if (!paused || look === "synapse") draw(); // Synapse's pulses keep moving even while paused
       frame = requestAnimationFrame(spin);
     };
-    // Only spend frames while the hero is actually visible.
-    const io = new IntersectionObserver(([entry]) => {
+    // Only spend frames while the hero is visible on a visible tab.
+    let inView = false;
+    const sync = () => {
       cancelAnimationFrame(frame);
       last = 0;
-      if (entry.isIntersecting) frame = requestAnimationFrame(spin);
+      if (inView && document.visibilityState === "visible") {
+        frame = requestAnimationFrame(spin);
+      }
+    };
+    const io = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      sync();
     });
     io.observe(wrap);
+    document.addEventListener("visibilitychange", sync);
     return () => {
       io.disconnect();
+      document.removeEventListener("visibilitychange", sync);
       cancelAnimationFrame(frame);
     };
   }, [backdrop, variant, look, draw]);

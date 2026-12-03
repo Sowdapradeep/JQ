@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -26,22 +27,28 @@ export async function createSupabaseServerClient() {
   );
 }
 
-/** The auth id of whoever is signed in, or null. */
-async function currentAuthId(): Promise<string | null> {
-  const testId = testAuthIdFromCookie((await cookies()).get(TEST_AUTH_COOKIE)?.value);
+/** The auth id of whoever is signed in, or null (fast-paths signed-out visitors before touching Supabase). */
+const currentAuthId = cache(async (): Promise<string | null> => {
+  const cookieStore = await cookies();
+  const testId = testAuthIdFromCookie(cookieStore.get(TEST_AUTH_COOKIE)?.value);
   if (testId) return testId;
   if (!supabaseConfigured()) return null;
+  if (!cookieStore.getAll().some((c) => c.name.startsWith("sb-"))) return null;
   const supabase = await createSupabaseServerClient();
   const { data } = await supabase.auth.getUser();
   return data.user?.id ?? null;
-}
+});
 
-/** The signed-in Connectify user, or null when signed out. */
-export async function getSignedInUser(): Promise<User | null> {
-  await connection(); // per-request data: never prerender it
+const readSignedInUser = cache(async (): Promise<User | null> => {
   const authId = await currentAuthId();
   if (!authId) return null;
   return getUserByAuthId(await getDb(), authId);
+});
+
+/** The signed-in Connectify user, or null when signed out. Request-deduplicated via React cache(). */
+export async function getSignedInUser(): Promise<User | null> {
+  await connection(); // per-request data: never prerender it
+  return readSignedInUser();
 }
 
 /**

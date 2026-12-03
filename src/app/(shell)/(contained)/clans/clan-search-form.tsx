@@ -83,12 +83,12 @@ export function ClanSearchForm({
           </datalist>
         </div>
 
-        <button type="submit" className="h-11 shrink-0 rounded-full bg-[#121110] px-5 text-sm font-semibold text-[#f4efe9] hover:bg-[#121110]/85">
+        <button type="submit" className="h-10 shrink-0 rounded-full bg-[#121110] px-5 text-sm font-semibold text-[#f4efe9] hover:bg-[#121110]/85 sm:h-11">
           <T>{copy.searchButton}</T>
         </button>
       </form>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
         <nav
           aria-label="Clan views"
           className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur"
@@ -102,11 +102,11 @@ export function ClanSearchForm({
                 href={clanHref({ query, domain, sort: tab.id })}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors",
+                  "inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-sm",
                   active ? "bg-[#f4efe9] text-[#121110]" : "text-[#f4efe9]/80 hover:text-white",
                 )}
               >
-                <Icon className={cn("size-4", active && "text-brand")} aria-hidden="true" />
+                <Icon className={cn("size-3.5 sm:size-4", active && "text-brand")} aria-hidden="true" />
                 <T>{tab.label}</T>
               </Link>
             );

@@ -15,7 +15,7 @@ import { T } from "@/i18n/t";
 import { readArea } from "@/server/area";
 import { getSignedInUser } from "@/server/auth";
 import { signInUrl } from "@/server/auth-config";
-import { cachedLatest, cachedTrending } from "@/server/cached";
+import { cachedAreaOptions, cachedLatest, cachedTrending } from "@/server/cached";
 import { getDb } from "@/server/db";
 import { Button } from "@/ui/button";
 import { cn } from "@/ui/cn";
@@ -53,7 +53,7 @@ function SocialFeedSkeleton() {
 
 function FeedTopControls({ current }: { current: FeedSort }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2.5">
+    <div className="flex flex-wrap items-center justify-between gap-2">
       <nav
         aria-label="Feed sort"
         className="inline-flex max-w-full items-center gap-1 overflow-x-auto rounded-full border border-foreground/10 bg-muted/60 p-1"
@@ -67,20 +67,20 @@ function FeedTopControls({ current }: { current: FeedSort }) {
               href={tab.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors",
+                "inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold whitespace-nowrap transition-colors sm:h-9 sm:gap-1.5 sm:px-3.5 sm:text-sm",
                 active ? "bg-card text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <Icon className={cn("size-4", active && "text-brand")} aria-hidden="true" />
+              <Icon className={cn("size-3.5 sm:size-4", active && "text-brand")} aria-hidden="true" />
               <T>{tab.label}</T>
             </Link>
           );
         })}
       </nav>
 
-      <Button asChild variant="outline" size="sm" className="h-10 rounded-full px-4">
+      <Button asChild variant="outline" size="sm" className="h-9 rounded-full px-3 text-xs sm:h-10 sm:px-4 sm:text-sm">
         <Link href="/chat">
-          <MessageCircleIcon className="size-4 text-brand" />
+          <MessageCircleIcon className="size-3.5 text-brand sm:size-4" />
           <T>Chats</T>
         </Link>
       </Button>
@@ -90,13 +90,14 @@ function FeedTopControls({ current }: { current: FeedSort }) {
 
 async function FeedStream({ searchParams }: { searchParams: PageProps<"/feed">["searchParams"] }) {
   await connection();
-  const params = await searchParams;
+  const [params, area, viewer, db] = await Promise.all([
+    searchParams,
+    readArea(searchParams),
+    getSignedInUser(),
+    getDb(),
+  ]);
   const sort = parseSort(params.sort);
   const cursor = typeof params.cursor === "string" ? params.cursor : null;
-  const area = await readArea(searchParams);
-  const viewer = await getSignedInUser();
-  const db = await getDb();
-
   const viewerSummary = viewer ? { id: viewer.id, name: viewer.name, avatarUrl: viewer.avatarUrl } : null;
 
   if (sort === "for-you" && !viewer) {
@@ -123,14 +124,17 @@ async function FeedStream({ searchParams }: { searchParams: PageProps<"/feed">["
   let problems;
   let reasonsByProblem: Map<string, string[]> | undefined;
 
+  const areaOptPromise = sort !== "for-you" ? cachedAreaOptions() : Promise.resolve(undefined);
+
   if (sort === "trending") {
-    problems = await cachedTrending(areaValue(area));
+    const [trendingProblems] = await Promise.all([cachedTrending(areaValue(area)), areaOptPromise]);
+    problems = trendingProblems;
   } else if (sort === "for-you" && viewer) {
-    const items = await listForYou(db, viewer.id);
+    const [items] = await Promise.all([listForYou(db, viewer.id), areaOptPromise]);
     problems = items.map((item) => item.problem);
     reasonsByProblem = new Map(items.map((item) => [item.problem.id, item.reasons]));
   } else {
-    const page = await cachedLatest(cursor, areaValue(area));
+    const [page] = await Promise.all([cachedLatest(cursor, areaValue(area)), areaOptPromise]);
     problems = page.problems;
     nextCursor = page.nextCursor;
   }
@@ -189,7 +193,7 @@ async function FeedStream({ searchParams }: { searchParams: PageProps<"/feed">["
 
 export default function FeedPage({ searchParams }: PageProps<"/feed">) {
   return (
-    <PageBody className="pt-24 pb-12 sm:pt-28 lg:pt-28 lg:pb-16">
+    <PageBody className="pt-18 pb-10 sm:pt-28 lg:pt-28 lg:pb-16">
       <Suspense fallback={<SocialFeedSkeleton />}>
         <FeedStream searchParams={searchParams} />
       </Suspense>

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { CLAN_LIMITS } from "./clan-rules";
 import { schema, type Db } from "./db";
 import { isUuid } from "./ids";
@@ -66,12 +66,20 @@ export type ClanRoomChatSummary = {
   } | null;
 };
 
+export type SuggestedClanSummary = {
+  id: string;
+  slug: string;
+  name: string;
+};
+
 export type ChatOverview = {
   totalUnread: number;
   threads: DirectThreadSummary[];
   friends: FriendContact[];
   colleagues: ColleagueContact[];
   clanRooms: ClanRoomChatSummary[];
+  suggestedPeople: ChatPerson[];
+  suggestedClans: SuggestedClanSummary[];
 };
 
 const personColumns = {
@@ -92,6 +100,15 @@ function toPerson(r: { id: string; name: string; username: string | null; avatar
   };
 }
 
+/** Fast unread direct-message counter used by the top navbar badge. */
+export async function getUnreadChatCount(db: Db, userId: string): Promise<number> {
+  const [row] = await db
+    .select({ n: count() })
+    .from(directMessages)
+    .where(and(eq(directMessages.recipientId, userId), isNull(directMessages.readAt)));
+  return Number(row?.n ?? 0);
+}
+
 /**
  * Loads the caller's complete messaging hub:
  * - active direct chat threads (with unread count & latest message),
@@ -106,7 +123,7 @@ export async function listChatOverview(db: Db, userId: string): Promise<ChatOver
     .where(and(eq(clanMembers.userId, userId), eq(clanMembers.status, "active")));
   const myClanIds = myClanRows.map((c) => c.clanId);
 
-  const [dmRows, followingRows, followerRows, colleagueRows, roomRows] = await Promise.all([
+  const [dmRows, followingRows, followerRows, colleagueRows, roomRows, recentUsersRows, publicClanRows] = await Promise.all([
     db
       .select({
         id: directMessages.id,
@@ -160,6 +177,17 @@ export async function listChatOverview(db: Db, userId: string): Promise<ChatOver
           .where(inArray(rooms.clanId, myClanIds))
           .orderBy(asc(clans.name), desc(eq(rooms.kind, "general")), asc(rooms.createdAt))
       : Promise.resolve([]),
+    db
+      .select(personColumns)
+      .from(users)
+      .where(and(ne(users.id, userId), isNull(users.suspendedAt)))
+      .orderBy(desc(users.createdAt))
+      .limit(20),
+    db
+      .select({ id: clans.id, slug: clans.slug, name: clans.name })
+      .from(clans)
+      .orderBy(desc(clans.createdAt))
+      .limit(10),
   ]);
 
   const peopleById = new Map<string, ChatPerson>();
@@ -297,12 +325,21 @@ export async function listChatOverview(db: Db, userId: string): Promise<ChatOver
       return a.clanName.localeCompare(b.clanName);
     });
 
+  const myClanSet = new Set(myClanIds);
+  const suggestedPeople = recentUsersRows
+    .filter((u) => !peopleById.has(u.id))
+    .slice(0, 12)
+    .map(toPerson);
+  const suggestedClans = publicClanRows.filter((c) => !myClanSet.has(c.id)).slice(0, 6);
+
   return {
     totalUnread,
     threads,
     friends,
     colleagues,
     clanRooms,
+    suggestedPeople,
+    suggestedClans,
   };
 }
 
