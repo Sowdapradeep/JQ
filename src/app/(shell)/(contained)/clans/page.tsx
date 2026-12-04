@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { ArrowUpRightIcon, PlusIcon, SearchIcon, UsersRoundIcon } from "lucide-react";
+import { ArrowUpRightIcon, KanbanSquareIcon, PlusIcon, SearchIcon, SparklesIcon, UsersRoundIcon } from "lucide-react";
 import { pages } from "@/config/pages";
 import type { ClanSort } from "@/core/clans";
 import { Reveal } from "@/features/landing/reveal";
@@ -19,13 +19,13 @@ import { ClanSearchForm } from "./clan-search-form";
 
 export const metadata: Metadata = { title: "Clans", description: pages.clans.description };
 
-/** Tile colours and tilts cycle so a wall of Clans reads like the landing page's tiles. */
-const TILES = [
-  "bg-brand text-brand-foreground md:-rotate-1",
-  "bg-[#6d4dff] text-white md:rotate-1",
-  "bg-[#121110] text-[#f4efe9] md:-rotate-[0.5deg] dark:bg-card dark:ring-1 dark:ring-white/10",
-  "bg-signal text-[#121110] md:rotate-[0.75deg]",
-];
+/** Clean catalog card accents cycling across top indicator bars & subtle glows. */
+const CATALOG_ACCENTS = [
+  { bar: "bg-brand", badge: "bg-brand/15 text-brand border-brand/25", glow: "from-brand/12" },
+  { bar: "bg-[#6d4dff]", badge: "bg-[#6d4dff]/15 text-[#9d8aff] border-[#6d4dff]/25", glow: "from-[#6d4dff]/12" },
+  { bar: "bg-signal", badge: "bg-signal/15 text-signal border-signal/25", glow: "from-signal/12" },
+  { bar: "bg-emerald-500", badge: "bg-emerald-500/15 text-emerald-400 border-emerald-500/25", glow: "from-emerald-500/12" },
+] as const;
 
 type Search = PageProps<"/clans">["searchParams"];
 
@@ -98,57 +98,80 @@ async function ClanList({ searchParams }: { searchParams: Search }) {
           </Link>
         </p>
       )}
-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {clans.map((c, i) => (
-          <Reveal as="li" key={c.id} delay={Math.min(i, 5) * 70}>
-            <article
-              className={cn(
-                "group relative flex h-full min-h-[220px] flex-col justify-between overflow-hidden rounded-[22px] p-5 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.5)] transition-all duration-500 hover:-translate-y-2 hover:rotate-0 sm:min-h-[300px] sm:rounded-[28px] sm:p-7",
-                TILES[i % TILES.length],
-              )}
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <Avatar name={c.name} url={c.avatarUrl} size="lg" />
-                  {ranked && (
-                    <span className="font-display text-2xl font-black tracking-tight opacity-75">#{i + 1}</span>
-                  )}
-                </div>
-                <div className="flex flex-col items-end gap-1.5">
-                  <span className="rounded-full border border-current/20 px-3 py-1 font-mono text-[11px] tracking-wider uppercase">
-                    <T>{people(c.memberCount)}</T>
-                  </span>
-                  {c.domain && (
-                    <span className="rounded-full bg-current/10 px-2.5 py-0.5 font-mono text-[10px] tracking-wider uppercase">
-                      {c.domain}
+      <ul className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+        {clans.map((c, i) => {
+          const accent = CATALOG_ACCENTS[i % CATALOG_ACCENTS.length];
+          const statsLabel =
+            (c.solutionCount ?? 0) > 0
+              ? `${c.solutionCount} ${c.solutionCount === 1 ? "fix" : "fixes"}`
+              : (c.roomCount ?? 0) > 0
+                ? `${c.roomCount} ${c.roomCount === 1 ? "room" : "rooms"}`
+                : "New Clan";
+          return (
+            <Reveal as="li" key={c.id} delay={Math.min(i, 7) * 50}>
+              <article className="group relative flex h-full min-h-[156px] flex-col overflow-hidden rounded-[18px] border border-foreground/10 bg-card shadow-[0_12px_32px_-24px_rgba(0,0,0,0.45)] transition-all duration-300 hover:-translate-y-1 hover:border-foreground/25 hover:shadow-[0_22px_48px_-24px_rgba(0,0,0,0.55)] sm:min-h-[210px] sm:rounded-[24px]">
+                <div className={cn("h-1.5 w-full shrink-0", accent.bar)} aria-hidden="true" />
+                <div
+                  className={cn("pointer-events-none absolute inset-x-0 top-1.5 h-20 bg-gradient-to-b to-transparent opacity-70 sm:h-24", accent.glow)}
+                  aria-hidden="true"
+                />
+                <div className="relative flex flex-1 flex-col p-3 sm:p-5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-1.5 sm:gap-2.5">
+                      <Avatar name={c.name} url={c.avatarUrl} size="md" className="size-8 text-xs sm:size-11 sm:text-base" />
+                      {ranked && (
+                        <span className="rounded-md bg-muted px-1.5 py-0.5 font-display text-xs font-black tracking-tight text-foreground sm:rounded-lg sm:px-2 sm:text-sm">
+                          #{i + 1}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-1.5">
+                      {c.domain && (
+                        <span className={cn("max-w-[5.5rem] truncate rounded-full border px-1.5 py-0.5 font-mono text-[9px] font-semibold tracking-wider uppercase sm:max-w-none sm:px-2.5 sm:text-[10px]", accent.badge)}>
+                          {c.domain}
+                        </span>
+                      )}
+                      <span className="rounded-full border border-foreground/12 bg-muted/60 px-1.5 py-0.5 font-mono text-[9px] font-medium tracking-wider text-muted-foreground uppercase sm:px-2.5 sm:text-[10px]">
+                        <T>{people(c.memberCount)}</T>
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="mt-2.5 flex-1 sm:mt-4">
+                    <h2 className="font-display text-[14px] leading-snug font-black tracking-tight text-balance break-words transition-colors group-hover:text-brand sm:text-xl sm:leading-tight">
+                      <Link
+                        href={`/clans/${c.slug}`}
+                        className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-brand"
+                      >
+                        {c.name}
+                      </Link>
+                    </h2>
+                    {c.description ? (
+                      <p className="mt-1 line-clamp-2 text-[11px] leading-snug text-muted-foreground sm:mt-2 sm:text-sm sm:leading-relaxed">{c.description}</p>
+                    ) : (
+                      <p className="mt-1 line-clamp-2 text-[11px] italic text-muted-foreground/70 sm:mt-2 sm:text-sm">Collaborating to solve community problems together.</p>
+                    )}
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between border-t border-foreground/8 pt-2.5 text-[10px] sm:mt-5 sm:pt-3.5 sm:text-xs">
+                    <span className="inline-flex items-center gap-1 truncate font-mono text-[9px] font-medium tracking-wider text-muted-foreground uppercase sm:gap-1.5 sm:text-[11px]">
+                      {(c.solutionCount ?? 0) > 0 ? (
+                        <SparklesIcon className="size-3 shrink-0 text-brand sm:size-3.5" aria-hidden="true" />
+                      ) : (
+                        <KanbanSquareIcon className="size-3 shrink-0 text-muted-foreground sm:size-3.5" aria-hidden="true" />
+                      )}
+                      {statsLabel}
                     </span>
-                  )}
-                </div>
-              </div>
-              <div className="mt-6 sm:mt-10">
-                <h2 className="font-display text-[1.45rem] leading-[1.04] font-black tracking-tight text-balance break-words sm:text-[2rem] sm:leading-[0.98]">
-                  <Link href={`/clans/${c.slug}`} className="outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-current">
-                    {c.name}
-                  </Link>
-                </h2>
-                {c.description && <p className="mt-2.5 line-clamp-2 text-sm opacity-80 sm:mt-3 sm:text-[15px]">{c.description}</p>}
-                <div className="mt-5 flex items-center justify-between sm:mt-6">
-                  <span
-                    aria-hidden="true"
-                    className="flex size-10 items-center justify-center rounded-full bg-[#f4efe9] text-[#121110] transition-transform duration-500 group-hover:rotate-45 sm:size-12"
-                  >
-                    <ArrowUpRightIcon className="size-4 sm:size-5" />
-                  </span>
-                  {((c.solutionCount ?? 0) > 0 || (c.roomCount ?? 0) > 0) && (
-                    <span className="font-mono text-[11px] tracking-wider uppercase opacity-75">
-                      {(c.solutionCount ?? 0) > 0 ? `${c.solutionCount} fixes` : `${c.roomCount} rooms`}
+                    <span className="inline-flex shrink-0 items-center gap-0.5 font-semibold text-foreground transition-colors group-hover:text-brand sm:gap-1">
+                      Open
+                      <ArrowUpRightIcon className="size-3 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:size-3.5" aria-hidden="true" />
                     </span>
-                  )}
+                  </div>
                 </div>
-              </div>
-            </article>
-          </Reveal>
-        ))}
+              </article>
+            </Reveal>
+          );
+        })}
       </ul>
     </>
   );
@@ -162,9 +185,9 @@ async function ClanSearch({ searchParams }: { searchParams: Search }) {
 
 function ClanListSkeleton() {
   return (
-    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-      {[0, 1, 2].map((n) => (
-        <div key={n} className="h-[300px] animate-skeleton rounded-[28px] bg-muted" />
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" aria-hidden="true">
+      {[0, 1, 2, 3].map((n) => (
+        <div key={n} className="h-[156px] animate-skeleton rounded-[18px] bg-muted sm:h-[220px] sm:rounded-[24px]" />
       ))}
     </div>
   );
@@ -193,7 +216,7 @@ export default function ClansPage({ searchParams }: PageProps<"/clans">) {
           <ClanSearch searchParams={searchParams} />
         </Suspense>
       </PageHero>
-      <PageBody>
+      <PageBody className="max-w-[88rem]">
         <Suspense fallback={<ClanListSkeleton />}>
           <ClanList searchParams={searchParams} />
         </Suspense>

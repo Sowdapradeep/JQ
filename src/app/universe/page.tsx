@@ -61,7 +61,7 @@ function LookPicker({ look }: { look: UniverseLook }) {
   return (
     <nav
       aria-label="Network look"
-      className="absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/55 p-1 text-xs whitespace-nowrap backdrop-blur-md sm:bottom-5"
+      className="absolute bottom-14 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/10 bg-black/65 p-1 text-xs whitespace-nowrap backdrop-blur-md sm:bottom-5"
     >
       <span className="px-2 text-white/55">Look</span>
       {LOOKS.map((l) => (

@@ -125,6 +125,7 @@ export function ProblemForm({ action, initial = {}, submitLabel, suggestDuplicat
         setDraft({ title: String(new FormData(form).get("title") ?? ""), description: String(new FormData(form).get("description") ?? "") });
       }}
     >
+      {v.clanId && <input type="hidden" name="clanId" value={v.clanId} />}
       {restored && state.attempt === 0 && (
         <p role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-info-soft px-4 py-3 text-sm font-medium text-info">
           <T>We kept what you typed last time on this device.</T>

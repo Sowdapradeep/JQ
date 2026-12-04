@@ -139,10 +139,13 @@ test.describe("Mobile responsive layout & proportions", () => {
     }
 
     await page.setViewportSize({ width: 412, height: 780 });
+    await page.waitForTimeout(250);
     const plusAt412 = await page.locator("header nav a[href='/problems/new']").last().boundingBox();
+    expect(plusAt412).not.toBeNull();
     await page.setViewportSize({ width: 280, height: 780 });
-    const plusAt280 = await page.locator("header nav a[href='/problems/new']").last().boundingBox();
-    expect(plusAt412 && plusAt280 ? plusAt280.width < plusAt412.width : false).toBe(true);
+    await expect
+      .poll(async () => (await page.locator("header nav a[href='/problems/new']").last().boundingBox())?.width ?? 999)
+      .toBeLessThan(plusAt412!.width);
     await page.setViewportSize({ width: 360, height: 780 });
 
     // Opening /chat directly displays People on Connectify contacts right away before searching

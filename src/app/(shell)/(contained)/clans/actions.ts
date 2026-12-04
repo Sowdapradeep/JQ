@@ -13,6 +13,7 @@ import {
   type ClanInput,
   type ClanRefusal,
 } from "@/core/clans";
+import { openRoom } from "@/core/rooms";
 import { requireUser } from "@/server/auth";
 import { getDb } from "@/server/db";
 import type { FormState } from "../problems/actions";
@@ -23,8 +24,14 @@ export async function createClanAction(prev: FormState, formData: FormData): Pro
   const user = await requireUser("/clans/new");
   const get = (k: string) => String(formData.get(k) ?? "");
   const values = { name: get("name"), domain: get("domain"), description: get("description"), avatarUrl: get("avatarUrl") };
-  const result = await createClan(await getDb(), user.id, values satisfies ClanInput);
+  const db = await getDb();
+  const result = await createClan(db, user.id, values satisfies ClanInput);
   if (!result.ok) return { errors: result.errors, values, attempt: prev.attempt + 1 };
+
+  const problemId = get("problemId").trim();
+  if (problemId) {
+    await openRoom(db, user.id, result.clan.id, problemId);
+  }
   redirect(`/clans/${result.clan.slug}`);
 }
 

@@ -10,19 +10,28 @@ import { NEW_PROBLEM_DRAFT, ProblemForm } from "../problem-form";
 
 export const metadata: Metadata = { title: "Post a problem" };
 
-async function SignedInForm() {
-  await requireUser("/problems/new");
-  return <ProblemForm action={createProblemAction} submitLabel="Post problem" suggestDuplicates draftKey={NEW_PROBLEM_DRAFT} />;
+async function SignedInForm({ searchParams }: { searchParams: PageProps<"/problems/new">["searchParams"] }) {
+  const [, query] = await Promise.all([requireUser("/problems/new"), searchParams]);
+  const clanId = typeof query.clan === "string" ? query.clan.trim() : "";
+  return (
+    <ProblemForm
+      action={createProblemAction}
+      initial={clanId ? { clanId } : undefined}
+      submitLabel="Post problem"
+      suggestDuplicates
+      draftKey={NEW_PROBLEM_DRAFT}
+    />
+  );
 }
 
-export default function NewProblemPage() {
+export default function NewProblemPage({ searchParams }: PageProps<"/problems/new">) {
   const copy = pages.newProblem;
   return (
     <>
       <PageHero tone="signal" size="md" eyebrow={copy.eyebrow} headline={copy.headline} description={copy.description} sticker={{ kind: "smiley" }} />
       <PageBody className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
         <Suspense fallback={<div className="h-[720px] animate-skeleton rounded-[28px] bg-muted" aria-hidden="true" />}>
-          <SignedInForm />
+          <SignedInForm searchParams={searchParams} />
         </Suspense>
         <Panel as="aside" tone="night" className="lg:sticky lg:top-24">
           <h2 className="font-display text-2xl font-black tracking-tight lowercase">{copy.tipsTitle}</h2>

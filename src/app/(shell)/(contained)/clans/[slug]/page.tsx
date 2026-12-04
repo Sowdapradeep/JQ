@@ -8,6 +8,7 @@ import { pages } from "@/config/pages";
 import { getClan, type Person } from "@/core/clans";
 import { listRooms, problemsClanWorksOn } from "@/core/rooms";
 import { ProblemSection } from "@/features/people/person-sections";
+import { AddProblemToClan } from "@/features/clans/problem-picker";
 import { Reveal } from "@/features/landing/reveal";
 import { Panel, PageBody, SectionHeading } from "@/features/page/page-body";
 import { heroChip, PageHero, PageHeroSkeleton } from "@/features/page/page-hero";
@@ -18,6 +19,7 @@ import { getDb } from "@/server/db";
 import { buttonVariants } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import { approveJoinAction, leaveClanAction, rejectJoinAction, removeMemberAction, requestToJoinAction } from "../actions";
+import { searchProblemsForClanAction } from "../rooms-actions";
 import { Avatar } from "../avatar";
 import { smallPrimaryButton } from "../button-styles";
 import { ActionButton } from "./membership";
@@ -66,8 +68,12 @@ async function ClanDetail({ params, searchParams }: PageProps<"/clans/[slug]">) 
   };
   const avatarMessage = typeof avatarError === "string" ? (AVATAR_ERRORS[avatarError] ?? null) : null;
   const inClan = clan.viewer === "owner" || clan.viewer === "member";
-  const rooms = inClan && user ? ((await listRooms(db, user.id, clan.id)) ?? []) : [];
-  const [treasury, workingOn] = await Promise.all([getTreasury(db, { clanId: clan.id }), problemsClanWorksOn(db, clan.id)]);
+  const [rooms, treasury, workingOn, initialProblems] = await Promise.all([
+    inClan && user ? listRooms(db, user.id, clan.id).then((r) => r ?? []) : Promise.resolve([]),
+    getTreasury(db, { clanId: clan.id }),
+    problemsClanWorksOn(db, clan.id),
+    clan.viewer === "owner" ? searchProblemsForClanAction("") : Promise.resolve([]),
+  ]);
 
   const membership = !user ? (
     <Link href={signInUrl(here)} className={heroPrimary}>
@@ -150,7 +156,17 @@ async function ClanDetail({ params, searchParams }: PageProps<"/clans/[slug]">) 
 
       <PageBody className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
         <div className="grid min-w-0 gap-8">
-          <ProblemSection id="clan-problems" title="Problems we're working on" problems={workingOn} empty="This Clan hasn't taken on a problem yet." />
+          <div className="grid gap-4">
+            {clan.viewer === "owner" && (
+              <AddProblemToClan
+                clanId={clan.id}
+                clanSlug={clan.slug}
+                existingProblemIds={workingOn.map((p) => p.id)}
+                initialProblems={initialProblems}
+              />
+            )}
+            <ProblemSection id="clan-problems" title="Problems we're working on" problems={workingOn} empty="This Clan hasn't taken on a problem yet." />
+          </div>
           {inClan ? (
             <section aria-labelledby="rooms-heading">
               <SectionHeading id="rooms-heading">{copy.roomsTitle}</SectionHeading>

@@ -3,17 +3,21 @@
 import { useActionState } from "react";
 import { ArrowUpRightIcon } from "lucide-react";
 import { CLAN_LIMITS } from "@/core/clan-rules";
+import { ProblemPicker } from "@/features/clans/problem-picker";
 import { buttonVariants } from "@/ui/button";
 import { cn } from "@/ui/cn";
 import type { FormState } from "../problems/actions";
 import { Field, formCard, input } from "../problems/problem-form";
+import type { ClanProblemOption } from "./rooms-actions";
 
 export function ClanForm({
   action,
   domains = [],
+  initialProblems = [],
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   domains?: string[];
+  initialProblems?: ClanProblemOption[];
 }) {
   const [state, formAction, pending] = useActionState(action, { errors: {}, values: {}, attempt: 0 });
   const v = state.values;
@@ -68,8 +72,16 @@ export function ClanForm({
         <input id="avatarUrl" name="avatarUrl" type="url" defaultValue={v.avatarUrl} className={input} {...errProps("avatarUrl")} />
       </Field>
 
+      <Field
+        id="problem-search"
+        label="Pick a problem statement (optional)"
+        hint="Search existing problems so this Clan starts with a team Problem Room right away."
+      >
+        <ProblemPicker name="problemId" initialProblems={initialProblems} />
+      </Field>
+
       <div className="border-t border-foreground/10 pt-6">
-        <button disabled={pending} className={cn(buttonVariants({ variant: "brand", size: "lg" }), "h-14 px-8 text-[17px]")}>
+        <button disabled={pending} className={cn(buttonVariants({ variant: "brand", size: "lg" }), "h-11 px-5 text-sm sm:h-14 sm:px-8 sm:text-[17px]")}>
           {pending ? "Creating…" : "Create Clan"} <ArrowUpRightIcon aria-hidden="true" />
         </button>
       </div>

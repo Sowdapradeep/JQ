@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { finishOnboardingIfAsked, signInTo } from "./helpers";
+import { finishOnboardingIfAsked, postProblem, signInTo } from "./helpers";
 
 test("create a Clan, approve a join request, and the Member leaves", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
@@ -71,4 +71,34 @@ test("create a Clan, approve a join request, and the Member leaves", async ({ pa
   await page.getByRole("button", { name: "Leave Clan" }).click();
   await expect(page.getByRole("button", { name: "Request to join" })).toBeVisible();
   await expect(page.getByText("1 person · Owner:")).toBeVisible();
+});
+
+test("Clan creation searches/picks a problem and existing Clan Owner can add another problem", async ({ page }) => {
+  test.setTimeout(90_000);
+  const ts = Date.now();
+  const probA = `Broken streetlights sector ${ts}`;
+  const probB = `Overflowing drain lane ${ts}`;
+
+  await signInTo(page, `Clan Builder ${ts}`, "/problems/new");
+  await postProblem(page, probA, { tags: "civic" });
+  await postProblem(page, probB, { tags: "water" });
+
+  // Pick probA via search while creating a new Clan
+  await page.goto("/clans/new");
+  await page.getByLabel("Clan name").fill(`Street Fixers ${ts}`);
+  await page.getByLabel("Search existing problems").fill(String(ts));
+  await page.getByRole("button", { name: new RegExp(probA) }).click();
+  await expect(page.getByText("Selected problem")).toBeVisible();
+  await page.getByRole("button", { name: "Create Clan" }).click();
+
+  await expect(page).toHaveURL(/\/clans\/street-fixers-/);
+  await expect(page.getByText(probA).first()).toBeVisible();
+
+  // Add probB from the existing Clan page using the Add problem statement button
+  await page.getByRole("button", { name: "Add problem statement" }).click();
+  await page.locator("#clan-add-problem-search").fill(probB);
+  await page.getByRole("button", { name: new RegExp(probB) }).click();
+  await page.getByRole("button", { name: "Add to Clan" }).click();
+
+  await expect(page.getByText(probB).first()).toBeVisible({ timeout: 20_000 });
 });

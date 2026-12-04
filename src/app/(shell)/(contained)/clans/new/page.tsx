@@ -9,12 +9,17 @@ import { requireUser } from "@/server/auth";
 import { cachedClanDomains } from "@/server/cached";
 import { createClanAction } from "../actions";
 import { ClanForm } from "../clan-form";
+import { searchProblemsForClanAction } from "../rooms-actions";
 
 export const metadata: Metadata = { title: "Create a Clan" };
 
 async function SignedInForm() {
-  const [, domains] = await Promise.all([requireUser("/clans/new"), cachedClanDomains()]);
-  return <ClanForm action={createClanAction} domains={domains} />;
+  await requireUser("/clans/new");
+  const [domains, initialProblems] = await Promise.all([
+    cachedClanDomains(),
+    searchProblemsForClanAction(""),
+  ]);
+  return <ClanForm action={createClanAction} domains={domains} initialProblems={initialProblems} />;
 }
 
 export default function NewClanPage() {

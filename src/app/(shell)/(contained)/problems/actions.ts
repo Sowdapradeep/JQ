@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { contribute, withdrawContribution } from "@/core/contributions";
 import { createProblem, deleteProblem, updateProblem, type ProblemInput } from "@/core/problems";
+import { openRoom } from "@/core/rooms";
 import { similarToDraft } from "@/core/similarity";
 import { embedProblemSafely, flagSafely, getEmbeddingProvider } from "@/server/ai";
 import { getSignedInUser, requireUser } from "@/server/auth";
@@ -43,12 +44,17 @@ export async function createProblemAction(prev: FormState, formData: FormData): 
   communityChanged(); // public feeds and counts will show this change on the next load
   const user = await requireUser("/problems/new");
   const { input, values } = readForm(formData);
+  const clanId = String(formData.get("clanId") ?? "").trim();
   const db = await getDb();
   const result = await createProblem(db, user.id, input);
-  if (!result.ok) return { errors: result.errors, values, attempt: prev.attempt + 1 };
+  if (!result.ok) return { errors: { ...result.errors }, values: clanId ? { ...values, clanId } : values, attempt: prev.attempt + 1 };
   const id = result.problem.id;
   after(() => embedProblemSafely(db, id)); // related Problems; never delays the redirect
   after(() => flagSafely(db, "problem", id, [input.title, input.description, input.whoExperiences, input.workaround].join(" ")));
+  if (clanId) {
+    const room = await openRoom(db, user.id, clanId, id);
+    if (room.ok) redirect(`/clans/${room.room.clanSlug}`);
+  }
   redirect(`/problems/${id}?posted=1`);
 }
 

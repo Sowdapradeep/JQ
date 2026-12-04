@@ -46,24 +46,21 @@ type Palette = {
 
 const PALETTES: Record<"dark" | "light", Palette> = {
   dark: {
-    background: "#000000",
-    vignette: "rgba(20, 60, 90, 0.18)",
-    edge: "110, 215, 255",
-    edgeAlpha: 0.42,
-    edgeFocusAlpha: 0.75,
+    background: "#020307",
+    vignette: "rgba(14, 116, 144, 0.14)",
+    edge: "186, 230, 253",
+    edgeAlpha: 0.30,
+    edgeFocusAlpha: 0.85,
     blend: "lighter",
-    glowStrength: 0.7,
-    core: { tag: "#e8fbff", problem: "#7ce3ff", person: "#9db8ff", clan: "#c9b5ff" },
-    glow: { tag: "125, 232, 255", problem: "70, 200, 255", person: "120, 150, 255", clan: "170, 140, 255" },
-    labelStrong: "#effdff",
-    labelWeak: "#9fc4d8",
-    ring: "rgba(255, 255, 255, 0.9)",
+    glowStrength: 0.92,
+    core: { tag: "#f0fcff", problem: "#7dd3fc", person: "#818cf8", clan: "#bae6fd" },
+    glow: { tag: "165, 243, 252", problem: "34, 211, 238", person: "96, 165, 250", clan: "56, 189, 248" },
+    labelStrong: "rgba(240, 249, 255, 0.94)",
+    labelWeak: "rgba(186, 230, 253, 0.72)",
+    ring: "rgba(224, 242, 254, 0.95)",
     nebula: [
-      [0.18, 0.22, 0.42, "124, 92, 255"],
-      [0.82, 0.18, 0.38, "224, 59, 139"],
-      [0.72, 0.82, 0.44, "20, 184, 166"],
-      [0.2, 0.85, 0.36, "239, 87, 43"],
-      [0.5, 0.5, 0.3, "56, 189, 248"],
+      [0.5, 0.48, 0.48, "14, 165, 233"],
+      [0.48, 0.5, 0.24, "56, 189, 248"],
     ],
   },
   light: {
@@ -237,6 +234,7 @@ export function UniverseGraphView({
     const { x: vx, y: vy, k } = viewRef.current;
     // Other looks keep everything else and swap only the backdrop colours.
     const p = look === "e-universe" || backdrop ? palette : { ...palette, ...LOOK_BACKGROUNDS[look] };
+    const dark = p.blend === "lighter";
     const sprite = (kind: UniverseNodeKind) => {
       const key = p.glow[kind];
       let s = spritesRef.current.get(key);
@@ -305,9 +303,22 @@ export function UniverseGraphView({
       return;
     }
 
-    // Edges: in dark mode additive, so dense bundles glow.
+    // Edges: fine optical-fiber cyan filaments with subtle bloom in dark mode so hubs ignite.
     ctx.globalCompositeOperation = p.blend;
-    ctx.lineWidth = Math.max(2, 2.6 / k);
+    if (dark) {
+      ctx.lineWidth = Math.max(2.0, 2.8 / k);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${focus ? 0.02 : 0.08})`;
+      ctx.beginPath();
+      for (const l of links) {
+        const s = l.source as SimNode;
+        const t = l.target as SimNode;
+        if (focus && (s === focus || t === focus)) continue;
+        ctx.moveTo(s.x!, s.y!);
+        ctx.lineTo(t.x!, t.y!);
+      }
+      ctx.stroke();
+    }
+    ctx.lineWidth = Math.max(0.75, 1.05 / k);
     ctx.strokeStyle = `rgba(${p.edge}, ${focus ? p.edgeAlpha * 0.15 : p.edgeAlpha})`;
     ctx.beginPath();
     for (const l of links) {
@@ -320,7 +331,7 @@ export function UniverseGraphView({
     ctx.stroke();
     if (focus) {
       ctx.strokeStyle = `rgba(${p.edge}, ${p.edgeFocusAlpha})`;
-      ctx.lineWidth = Math.max(2.8, 3.6 / k);
+      ctx.lineWidth = Math.max(1.8, 2.4 / k);
       ctx.beginPath();
       for (const l of links) {
         const s = l.source as SimNode;
@@ -332,58 +343,63 @@ export function UniverseGraphView({
       ctx.stroke();
     }
 
-    // Glow halos, then crisp cores.
+    // Glow halos, crisp stars, and hot specular centers on hubs.
     for (const n of nodes) {
-      const halo = n.r * (n.kind === "tag" ? 6 : 4.5);
+      const halo = n.r * (n.kind === "tag" ? 8.2 : n.kind === "clan" ? 6.5 : 4.8);
       ctx.globalAlpha = (inFocus(n) ? 1 : 0.03) * p.glowStrength * (n.kind === "tag" ? 1.2 : 0.9);
       ctx.drawImage(sprite(n.kind), n.x! - halo, n.y! - halo, halo * 2, halo * 2);
     }
     ctx.globalCompositeOperation = "source-over";
     for (const n of nodes) {
       ctx.globalAlpha = inFocus(n) ? 1 : 0.14;
+      const r = n === focus ? n.r * 1.45 : n.r;
       ctx.fillStyle = p.core[n.kind];
       ctx.beginPath();
-      ctx.arc(n.x!, n.y!, n === focus ? n.r * 1.5 : n.r, 0, Math.PI * 2);
+      ctx.arc(n.x!, n.y!, r, 0, Math.PI * 2);
       ctx.fill();
+      if (dark && (n.kind === "tag" || n.degree >= 4)) {
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(n.x!, n.y!, r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      }
       if (n === focus) {
         ctx.strokeStyle = p.ring;
         ctx.lineWidth = 1.6 / k;
         ctx.beginPath();
-        ctx.arc(n.x!, n.y!, n.r * 1.5 + 3 / k, 0, Math.PI * 2);
+        ctx.arc(n.x!, n.y!, r + 3 / k, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
 
-    // Labels are drawn in screen space so they stay small and crisp at any zoom. Busiest nodes go
-    // first; a label that would overlap one already placed is skipped, so the map never smears.
+    // Labels in screen space: dense crisp constellation labels with smart collision avoidance.
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.textBaseline = "middle";
     const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
-    const budget = backdrop ? 0 : focus ? 80 : Math.round(25 + 45 * Math.min(1, Math.max(0, k - 0.6)));
+    const budget = backdrop ? 0 : focus ? 120 : Math.round(95 + 115 * Math.min(1, Math.max(0, k - 0.45)));
     let drawn = 0;
     for (const n of labelOrder) {
       if (drawn >= budget) break;
       const related = !!focus && inFocus(n);
       if (focus && !related) continue;
       const isHub = n.kind === "tag" || n.kind === "clan";
-      if (!focus && !isHub && (backdrop || n.degree < (k > 2 ? 1 : k > 1.2 ? 2 : 4))) continue;
+      if (!focus && !isHub && (backdrop || n.degree < (k > 1.4 ? 1 : 2))) continue;
       const strong = n === focus || isHub;
-      const fontPx = strong ? 15 : 13;
-      ctx.font = `${strong ? 600 : 400} ${fontPx}px ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace`;
-      const text = truncate(n.label, n === focus ? 64 : strong ? 28 : 24);
+      const fontPx = n === focus ? 13 : strong ? 11.5 : 9.5;
+      ctx.font = `${strong ? 600 : 400} ${fontPx}px ui-sans-serif, system-ui, -apple-system, sans-serif`;
+      const text = truncate(n.label, n === focus ? 64 : strong ? 24 : 20);
       const at = turn(n.x! * k + vx, n.y! * k + vy, 1);
-      const sx = at.x + n.r * k + 5;
+      const sx = at.x + n.r * k + 4;
       const sy = at.y;
       const width = ctx.measureText(text).width;
-      const box = { x0: sx - 3, y0: sy - fontPx / 2 - 2, x1: sx + width + 3, y1: sy + fontPx / 2 + 2 };
+      const box = { x0: sx - 2, y0: sy - fontPx / 2 - 1, x1: sx + width + 2, y1: sy + fontPx / 2 + 1 };
       if (box.x1 < 0 || box.x0 > w || box.y1 < 0 || box.y0 > h) continue;
       if (n !== focus && placed.some((b) => box.x0 < b.x1 && box.x1 > b.x0 && box.y0 < b.y1 && box.y1 > b.y0)) continue;
       placed.push(box);
       drawn++;
-      ctx.globalAlpha = n === focus ? 1 : strong ? 0.95 : related ? 0.9 : 0.7;
-      // A thin outline in the background colour keeps labels readable where lines cross them.
+      ctx.globalAlpha = n === focus ? 1 : strong ? 0.92 : related ? 0.88 : 0.72;
       ctx.lineJoin = "round";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.strokeStyle = p.background;
       ctx.strokeText(text, sx, sy);
       ctx.fillStyle = strong ? p.labelStrong : p.labelWeak;
@@ -516,8 +532,8 @@ export function UniverseGraphView({
       )
       .force("charge", forceManyBody<SimNode>().strength((d) => -110 - d.degree * 18).distanceMax(1200))
       .force("collide", forceCollide<SimNode>((d) => d.r + 10).strength(0.9))
-      .force("x", forceX(0).strength(0.012))
-      .force("y", forceY(0).strength(0.018))
+      .force("x", forceX(0).strength(0.022))
+      .force("y", forceY(0).strength(0.024))
       .stop();
 
     // Settle the layout before the first paint, then let a gentle last part animate in.
